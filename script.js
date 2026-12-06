@@ -66,6 +66,7 @@ const photoUploadInput = document.getElementById('photo-upload-input');
 const finalPrintImg = document.getElementById('final-print-img');
 const uploadPanel = document.getElementById('upload-panel');
 const restartBtn = document.getElementById('restart-btn');
+
 // ======== 「請找到這些叉子」提示畫面控制 ========
 function showForkGuide() {
     if (!forkGuideOverlay || forkGuideStarted) return;
@@ -77,7 +78,7 @@ function showForkGuide() {
 
 function startForkGame() {
     document.body.classList.add('game-active');
-    bgmGame.play().catch(() => {});
+    playSound(bgmGame);
 
     const timerEl = document.getElementById('tensionTimer');
     if (timerEl) timerEl.style.display = 'block';
@@ -107,8 +108,7 @@ function showNextMessage() {
 
     // 1. 訊息依序彈出
     if (chatStep < chatImages.length) {
-        const msgAudio = new Audio(chatSounds[chatStep]);
-        msgAudio.play().catch(() => {});
+        playSound(msgAudio);
 
         const img = document.createElement('img');
         img.src = chatImages[chatStep];
@@ -147,8 +147,7 @@ function showNextMessage() {
             chatScreen.style.backgroundColor = '#ffffff';
         }
 
-        const receiptAudio = new Audio('image/receipt.mp3');
-        receiptAudio.play().catch(() => {});
+        playSound(receiptAudio);
 
         if (receipt) {
             receipt.style.display = 'block';
@@ -253,8 +252,7 @@ function scatterForks(totalHeight) {
             if (!forkGuideStarted) return;
             if (this.classList.contains('clicked')) return;
 
-            const forkAudio = new Audio('image/fork.mp3');
-            forkAudio.play().catch(() => {});
+            playSound(forkAudio);
 
             this.classList.add('clicked');
             this.classList.remove('hint-highlight');
@@ -288,6 +286,7 @@ function scatterForks(totalHeight) {
         };
     });
 }
+
 if (hintBtn) {
     hintBtn.onclick = function () {
         const remainingForks = Array.from(document.querySelectorAll('.fork'))
@@ -335,7 +334,7 @@ if (submitBtn) {
 
         bgmGame.pause();
         bgmGame.currentTime = 0;
-        bgmThiefEnd.play().catch(() => {});
+        playSound(bgmThiefEnd);
 
         setTimeout(() => {
             if (thief) thief.style.opacity = '1';
@@ -590,8 +589,7 @@ function renderLongReceiptAndSlideDown(userImg) {
     finalPrintImg.style.display = 'block';
     finalPrintImg.classList.remove('slide-in');
 
-    const slideAudio = new Audio('image/receipt.mp3');
-    slideAudio.play().catch(() => {});
+    playSound(receiptAudio);
 
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -604,6 +602,12 @@ function renderLongReceiptAndSlideDown(userImg) {
             restartBtn.style.display = 'inline-block';
         }, 6000);
     }
+}
+
+if (restartBtn) {
+    restartBtn.addEventListener('click', () => {
+        location.reload();
+    });
 }
 
 // ==========================================

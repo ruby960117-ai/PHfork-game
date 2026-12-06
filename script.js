@@ -4,8 +4,32 @@ if ('scrollRestoration' in history) {
 
 const bgmGame = new Audio('image/game.mp3');
 bgmGame.loop = true;
+bgmGame.preload = 'auto';
+
 const bgmThiefEnd = new Audio('image/thief.mp3');
 bgmThiefEnd.loop = true;
+bgmThiefEnd.preload = 'auto';
+
+const msgAudio = new Audio('image/sound1.mp3');
+msgAudio.preload = 'auto';
+
+const receiptAudio = new Audio('image/receipt.mp3');
+receiptAudio.preload = 'auto';
+
+const forkAudio = new Audio('image/fork.mp3');
+forkAudio.preload = 'auto';
+
+function playSound(audioEl) {
+    if (!audioEl) return;
+    try {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+        const p = audioEl.play();
+        if (p && typeof p.catch === 'function') {
+            p.catch(() => {});
+        }
+    } catch (e) {}
+}
 
 let count = 0;
 const maxForks = 10;
@@ -28,14 +52,6 @@ const chatImages = [
     'image/IMG_3069.PNG'
 ];
 
-const chatSounds = [
-    'image/sound1.mp3',
-    'image/sound1.mp3',
-    'image/sound1.mp3',
-    'image/sound1.mp3',
-    'image/sound1.mp3'
-];
-
 // 對話階段狀態：
 // 0 ~ chatImages.length-1: 彈出對話訊息
 // chatImages.length: 顯示「請完成最後的工作……」提示
@@ -50,7 +66,6 @@ const photoUploadInput = document.getElementById('photo-upload-input');
 const finalPrintImg = document.getElementById('final-print-img');
 const uploadPanel = document.getElementById('upload-panel');
 const restartBtn = document.getElementById('restart-btn');
-
 // ======== 「請找到這些叉子」提示畫面控制 ========
 function showForkGuide() {
     if (!forkGuideOverlay || forkGuideStarted) return;

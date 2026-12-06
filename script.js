@@ -52,7 +52,6 @@ const chatImages = [
     'image/IMG_3069.PNG'
 ];
 
-// 對話階段狀態：
 // 0 ~ chatImages.length-1: 彈出對話訊息
 // chatImages.length: 顯示「請完成最後的工作……」提示
 // chatImages.length + 1: 變全白畫面、播放出單音效並讓單子滑落
@@ -106,7 +105,6 @@ function showNextMessage() {
     const hint = document.getElementById('chat-hint');
     const receipt = document.getElementById('receipt-img');
 
-    // 1. 訊息依序彈出
     if (chatStep < chatImages.length) {
         playSound(msgAudio);
 
@@ -123,7 +121,6 @@ function showNextMessage() {
         return;
     }
 
-    // 2. 訊息全部彈出後，顯示「請完成最後的工作：找到全部的叉子」
     if (chatStep === chatImages.length) {
         if (hint) {
             hint.style.display = 'block';
@@ -135,7 +132,6 @@ function showNextMessage() {
         return;
     }
 
-    // 3. 變成全白畫面 -> 出單的聲音 -> 單子滑落
     if (chatStep === chatImages.length + 1) {
         if (hint) {
             hint.classList.remove('show');
@@ -162,7 +158,6 @@ function showNextMessage() {
         return;
     }
 
-    // 4. 單子退場並滑入主遊戲
     if (receipt) {
         receipt.classList.add('fade-out');
         setTimeout(() => {
@@ -423,7 +418,6 @@ function renderLongReceiptAndSlideDown(userImg) {
         ctx.fillText("*******************************", 192, currentY);
         currentY += 55;
 
-        // 餐廳與單據資訊
         ctx.textAlign = 'left';
         ctx.font = '16px sans-serif';
         ctx.fillText("餐廳0284 台北市大安區和平東路二段", 18, currentY);
@@ -439,27 +433,23 @@ function renderLongReceiptAndSlideDown(userImg) {
         ctx.fillText(`${timeString} 0126`, 18, currentY);
         currentY += 32;
 
-        // 品項表頭
         ctx.fillText("----------------------------------------", 18, currentY);
         currentY += 28;
         ctx.font = 'bold 16px sans-serif';
         ctx.fillText("品名          數量  單價  金額", 18, currentY);
         currentY += 34;
 
-        // 品項 1：時薪
         ctx.font = '16px sans-serif';
         ctx.fillText("時薪", 18, currentY);
         currentY += 26;
         ctx.fillText("                2   196  392 TX", 18, currentY);
         currentY += 30;
 
-        // 品項 2：叉子
         ctx.fillText("叉子", 18, currentY);
         currentY += 26;
         ctx.fillText("                -1   -50  -50 TX", 18, currentY);
         currentY += 42;
 
-        // 杯子＋上傳照片＋上下白色漸層
         const cupTopY = currentY;
         const faceWidth = 220;
         const faceX = 192 - (faceWidth / 2);
@@ -485,7 +475,6 @@ function renderLongReceiptAndSlideDown(userImg) {
             ctx.drawImage(userImg, sx, sy, sWidth, sHeight, faceX, faceY, faceWidth, faceHeight);
             ctx.restore();
 
-            // 上方白色漸層
             const topFadeHeight = Math.min(130, faceHeight * 0.6);
             const topGradient = ctx.createLinearGradient(0, faceY, 0, faceY + topFadeHeight);
             topGradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
@@ -493,7 +482,6 @@ function renderLongReceiptAndSlideDown(userImg) {
             ctx.fillStyle = topGradient;
             ctx.fillRect(faceX, faceY, faceWidth, topFadeHeight);
 
-            // 下方白色漸層
             const bottomFadeHeight = Math.min(120, faceHeight * 0.45);
             const bottomFadeStart = faceY + faceHeight - bottomFadeHeight;
             const bottomGradient = ctx.createLinearGradient(0, bottomFadeStart, 0, faceY + faceHeight);
@@ -502,7 +490,6 @@ function renderLongReceiptAndSlideDown(userImg) {
             ctx.fillStyle = bottomGradient;
             ctx.fillRect(faceX, bottomFadeStart, faceWidth, bottomFadeHeight);
 
-            // 疊加透明杯子圖
             if (itemBg && itemBg.complete && itemBg.naturalWidth > 0) {
                 const cupX = Math.round((printCanvas.width - cupWidth) / 2);
                 ctx.drawImage(itemBg, cupX, cupTopY, cupWidth, cupHeight);
@@ -511,7 +498,6 @@ function renderLongReceiptAndSlideDown(userImg) {
 
         currentY = cupTopY + cupHeight + 45;
 
-        // 總計與發票資訊
         ctx.fillStyle = 'black';
         ctx.textAlign = 'left';
         ctx.font = '16px sans-serif';
@@ -539,7 +525,6 @@ function renderLongReceiptAndSlideDown(userImg) {
         ctx.fillText("信用卡卡號: ************0081", 18, currentY);
         currentY += 55;
 
-        // 備註
         ctx.font = 'bold 16px sans-serif';
         ctx.fillText("備註：", 18, currentY);
         currentY += 40;
@@ -554,7 +539,6 @@ function renderLongReceiptAndSlideDown(userImg) {
         ctx.fillText("   細，並於七日之內辦理。", 18, currentY);
         currentY += 65;
 
-        // 底部框線與「歡 迎 您 再 度 光 臨」
         ctx.textAlign = 'center';
         if (!isDryRun) {
             ctx.save();

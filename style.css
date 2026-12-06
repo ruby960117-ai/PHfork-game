@@ -154,7 +154,7 @@ body.game-active {
     max-height: 75dvh;
     object-fit: contain;
     z-index: 35;
-    transition: top 6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    transition: top 12s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
     mix-blend-mode: multiply;
     pointer-events: none;
 }
@@ -449,7 +449,7 @@ body.game-active {
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
     transform: translateY(-110vh);
     opacity: 0;
-    transition: transform 10s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+    transition: transform 20s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
 }
 
 #final-print-img.slide-in {

@@ -36,8 +36,12 @@ const chatSounds = [
     'image/sound1.mp3'
 ];
 
-let currentChatIndex = 0;
-let receiptDropped = false;
+// 對話階段狀態：
+// 0 ~ chatImages.length-1: 彈出對話訊息
+// chatImages.length: 顯示「請完成最後的工作……」提示
+// chatImages.length + 1: 變全白畫面、播放出單音效並讓單子滑落
+// chatImages.length + 2: 單子退場並進入主遊戲
+let chatStep = 0;
 let isAnimating = false;
 
 const printCanvas = document.getElementById('print-canvas');
@@ -58,7 +62,7 @@ function showForkGuide() {
 
 function startForkGame() {
     document.body.classList.add('game-active');
-    bgmGame.play().catch(() => console.log("等待音樂檔"));
+    bgmGame.play().catch(() => {});
 
     const timerEl = document.getElementById('tensionTimer');
     if (timerEl) timerEl.style.display = 'block';
@@ -81,65 +85,79 @@ if (forkGuideOverlay) {
     });
 }
 
-// ======== 對話與收據分兩段推進 ========
+// ======== 對話 -> 提示字 -> 全白畫面＋出單音效＋單子滑落 -> 進遊戲 ========
 function showNextMessage() {
-    // 第一部分：依序彈出所有對話訊息
-    if (currentChatIndex < chatImages.length) {
-        const msgAudio = new Audio(chatSounds[currentChatIndex]);
-        msgAudio.play().catch(() => console.log("等待音效檔放入"));
+    const hint = document.getElementById('chat-hint');
+    const receipt = document.getElementById('receipt-img');
+
+    // 1. 訊息依序彈出
+    if (chatStep < chatImages.length) {
+        const msgAudio = new Audio(chatSounds[chatStep]);
+        msgAudio.play().catch(() => {});
 
         const img = document.createElement('img');
-        img.src = chatImages[currentChatIndex];
+        img.src = chatImages[chatStep];
         img.className = 'chat-msg';
-        chatScreen.appendChild(img);
+        if (chatScreen) chatScreen.appendChild(img);
 
         requestAnimationFrame(() => {
             img.style.opacity = '1';
         });
 
-        currentChatIndex++;
+        chatStep++;
         return;
     }
 
-    // 第二部分：對話全部彈出後，再點一下才讓收據從天而降
-    if (!receiptDropped) {
-        receiptDropped = true;
-
-        const receipt = document.getElementById('receipt-img');
-        if (receipt) {
+    // 2. 訊息全部彈出後，顯示「請完成最後的工作：找到全部的叉子」
+    if (chatStep === chatImages.length) {
+        if (hint) {
+            hint.style.display = 'block';
             requestAnimationFrame(() => {
-                receipt.classList.add('slide-down');
+                hint.classList.add('show');
             });
+        }
+        chatStep++;
+        return;
+    }
+
+    // 3. 變成全白畫面 -> 出單的聲音 -> 單子滑落
+    if (chatStep === chatImages.length + 1) {
+        if (hint) {
+            hint.classList.remove('show');
+            hint.style.display = 'none';
+        }
+
+        if (chatScreen) {
+            chatScreen.querySelectorAll('.chat-msg').forEach(el => el.remove());
+            chatScreen.style.backgroundColor = '#ffffff';
         }
 
         const receiptAudio = new Audio('image/receipt.mp3');
-        receiptAudio.play().catch(() => console.log("等待收據音效檔放入"));
+        receiptAudio.play().catch(() => {});
 
-        const hint = document.getElementById('chat-hint');
-        if (hint) {
-            setTimeout(() => {
-                hint.classList.add('show');
-            }, 900);
+        if (receipt) {
+            receipt.style.display = 'block';
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    receipt.classList.add('slide-down');
+                });
+            });
         }
+
+        chatStep++;
         return;
     }
 
-    // 收據降落後，再點一下讓收據淡出隱藏並進入遊戲主場景
-    const receipt = document.getElementById('receipt-img');
-    const hint = document.getElementById('chat-hint');
+    // 4. 單子退場並滑入主遊戲
     if (receipt) {
         receipt.classList.add('fade-out');
         setTimeout(() => {
             receipt.style.display = 'none';
-        }, 500);
-    }
-    if (hint) {
-        hint.classList.remove('show');
-        hint.style.display = 'none';
+        }, 450);
     }
 
     document.body.classList.add('game-active');
-    chatScreen.style.pointerEvents = 'none';
+    if (chatScreen) chatScreen.style.pointerEvents = 'none';
 
     window.scrollTo({
         top: window.innerHeight,
@@ -157,6 +175,11 @@ if (introScreen) {
         if (isAnimating) return;
         isAnimating = true;
 
+        if (introVideo) {
+            introVideo.muted = false;
+            introVideo.play().catch(() => {});
+        }
+
         window.scrollTo(0, 0);
         introScreen.style.opacity = '0';
 
@@ -166,7 +189,7 @@ if (introScreen) {
 
             showNextMessage();
             isAnimating = false;
-        }, 500);
+        }, 450);
     };
 }
 
@@ -216,7 +239,7 @@ function scatterForks(totalHeight) {
             if (this.classList.contains('clicked')) return;
 
             const forkAudio = new Audio('image/fork.mp3');
-            forkAudio.play().catch(() => console.log("等待叉子音效檔放入"));
+            forkAudio.play().catch(() => {});
 
             this.classList.add('clicked');
             this.classList.remove('hint-highlight');
@@ -290,7 +313,7 @@ if (submitBtn) {
 
         bgmGame.pause();
         bgmGame.currentTime = 0;
-        bgmThiefEnd.play().catch(() => console.log("等待音樂檔"));
+        bgmThiefEnd.play().catch(() => {});
 
         setTimeout(() => {
             if (thief) thief.style.opacity = '1';
@@ -363,13 +386,11 @@ function renderLongReceiptAndSlideDown(userImg) {
     }
 
     const frameX = 10;
-    const frameWidth = printCanvas.width - frameX * 2; // 364
+    const frameWidth = printCanvas.width - frameX * 2;
     const sawToothStep = 12;
     const sawToothDepth = 8;
 
-    // 畫頂部或底部鋸齒邊緣
     function drawSawToothEdge(yBase, direction) {
-        // direction: -1 代表往上凸，1 代表往下凸
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(frameX, yBase);
@@ -508,7 +529,6 @@ function renderLongReceiptAndSlideDown(userImg) {
 
         const bottomEdgeY = currentY + 12;
 
-        // 整張收據外框（上下鋸齒之間）
         if (!isDryRun) {
             ctx.save();
             ctx.strokeStyle = '#111111';
@@ -540,9 +560,8 @@ function renderLongReceiptAndSlideDown(userImg) {
     finalPrintImg.style.display = 'block';
     finalPrintImg.classList.remove('slide-in');
 
-    // 滑下來時播放音效
     const slideAudio = new Audio('image/receipt.mp3');
-    slideAudio.play().catch(() => console.log("等待收據滑落音效檔"));
+    slideAudio.play().catch(() => {});
 
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -555,6 +574,12 @@ function renderLongReceiptAndSlideDown(userImg) {
             restartBtn.style.display = 'inline-block';
         }, 2800);
     }
+}
+
+if (restartBtn) {
+    restartBtn.addEventListener('click', () => {
+        location.reload();
+    });
 }
 
 // ==========================================

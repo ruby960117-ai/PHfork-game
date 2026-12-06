@@ -353,7 +353,7 @@ if (submitBtn) {
 
                             const msg = "原以為可以順利下班，\n實際上你遇到了偷走叉子的客人，\n他在你沒注意到的時候，帶著叉子離開餐廳了。\n\n少了一隻叉子，\n老闆發現之後非常生氣，\n嚴厲責罵了你，並且讓你以賠償損失為由扣了薪水。";
 
-                            typeWriter(text2, msg, 20, () => {
+                            typeWriter(text2, msg, 100, () => {
                                 if (text2) text2.classList.add('done');
                                 setTimeout(() => {
                                     if (blackScreen) blackScreen.style.display = 'none';
@@ -412,21 +412,21 @@ function renderLongReceiptAndSlideDown(userImg) {
 
         ctx.fillStyle = 'black';
         ctx.textAlign = 'center';
-        ctx.font = 'bold 22px monospace';
+        ctx.font = 'bold 18px monospace';
         ctx.fillText("*******************************", 192, currentY);
         currentY += 32;
 
-        ctx.font = 'bold 32px sans-serif';
+        ctx.font = 'bold 28px sans-serif';
         ctx.fillText("交 易 明 細", 192, currentY);
         currentY += 50;
 
-        ctx.font = 'bold 22px monospace';
+        ctx.font = 'bold 18px monospace';
         ctx.fillText("*******************************", 192, currentY);
         currentY += 55;
 
         // 餐廳與單據資訊
         ctx.textAlign = 'left';
-        ctx.font = '20px sans-serif';
+        ctx.font = '16px sans-serif';
         ctx.fillText("餐廳0284 台北市大安區和平東路二段", 18, currentY);
         currentY += 28;
         ctx.fillText("餐廳電話: 02-4040-8240", 18, currentY);
@@ -443,12 +443,12 @@ function renderLongReceiptAndSlideDown(userImg) {
         // 品項表頭
         ctx.fillText("----------------------------------------", 18, currentY);
         currentY += 28;
-        ctx.font = 'bold 22px sans-serif';
+        ctx.font = 'bold 16px sans-serif';
         ctx.fillText("品名          數量  單價  金額", 18, currentY);
         currentY += 34;
 
         // 品項 1：時薪
-        ctx.font = '22px sans-serif';
+        ctx.font = '16px sans-serif';
         ctx.fillText("時薪", 18, currentY);
         currentY += 26;
         ctx.fillText("                2   196  392 TX", 18, currentY);
@@ -487,7 +487,7 @@ function renderLongReceiptAndSlideDown(userImg) {
             ctx.restore();
 
             // 上方白色漸層
-            const topFadeHeight = Math.min(130, faceHeight * 0.45);
+            const topFadeHeight = Math.min(130, faceHeight * 0.6);
             const topGradient = ctx.createLinearGradient(0, faceY, 0, faceY + topFadeHeight);
             topGradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
             topGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
@@ -515,20 +515,20 @@ function renderLongReceiptAndSlideDown(userImg) {
         // 總計與發票資訊
         ctx.fillStyle = 'black';
         ctx.textAlign = 'left';
-        ctx.font = '22px sans-serif';
+        ctx.font = '16px sans-serif';
         ctx.fillText("----------------------------------------", 18, currentY);
-        currentY += 32;
+        currentY += 40;
 
         ctx.fillText("共 2 項  內用:", 18, currentY);
         ctx.textAlign = 'right';
         ctx.fillText("342", 362, currentY);
-        currentY += 30;
+        currentY += 35;
 
         ctx.textAlign = 'left';
         ctx.fillText("         總計:", 18, currentY);
         ctx.textAlign = 'right';
         ctx.fillText("342", 362, currentY);
-        currentY += 30;
+        currentY += 35;
 
         ctx.textAlign = 'left';
         ctx.fillText("發票金額", 18, currentY);
@@ -541,11 +541,11 @@ function renderLongReceiptAndSlideDown(userImg) {
         currentY += 55;
 
         // 備註
-        ctx.font = 'bold 22px sans-serif';
+        ctx.font = 'bold 16px sans-serif';
         ctx.fillText("備註：", 18, currentY);
-        currentY += 32;
+        currentY += 40;
 
-        ctx.font = '20px sans-serif';
+        ctx.font = '14px sans-serif';
         ctx.fillText("1. 商品退貨，請持本聯辦理。", 18, currentY);
         currentY += 30;
         ctx.fillText("2. 請妥善保管您的消費明細聯，瑕", 18, currentY);
@@ -564,7 +564,7 @@ function renderLongReceiptAndSlideDown(userImg) {
             ctx.strokeRect(50, currentY - 28, 284, 42);
             ctx.restore();
         }
-        ctx.font = 'bold 20px sans-serif';
+        ctx.font = 'bold 16px sans-serif';
         ctx.fillText("歡 迎 您 再 度 光 臨", 192, currentY);
         currentY += 80;
 

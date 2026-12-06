@@ -385,36 +385,8 @@ function renderLongReceiptAndSlideDown(userImg) {
         cupHeight = Math.round(cupWidth * aspectRatio);
     }
 
-    const frameX = 10;
-    const frameWidth = printCanvas.width - frameX * 2;
-    const sawToothStep = 12;
-    const sawToothDepth = 8;
-
-    function drawSawToothEdge(yBase, direction) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(frameX, yBase);
-        for (let x = frameX; x < frameX + frameWidth; x += sawToothStep) {
-            const midX = x + sawToothStep / 2;
-            const nextX = Math.min(x + sawToothStep, frameX + frameWidth);
-            ctx.lineTo(midX, yBase + direction * sawToothDepth);
-            ctx.lineTo(nextX, yBase);
-        }
-        ctx.strokeStyle = '#111111';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.restore();
-    }
-
     function drawReceiptContent(isDryRun) {
-        let currentY = 36;
-        const topEdgeY = 20;
-
-        if (!isDryRun) {
-            drawSawToothEdge(topEdgeY, -1);
-        }
-
-        currentY = topEdgeY + 24;
+        let currentY = 60;
 
         ctx.fillStyle = 'black';
         ctx.textAlign = 'center';
@@ -428,42 +400,54 @@ function renderLongReceiptAndSlideDown(userImg) {
 
         ctx.font = 'bold 22px monospace';
         ctx.fillText("*******************************", 192, currentY);
-        currentY += 50;
+        currentY += 55;
 
+        // 餐廳與單據資訊
         ctx.textAlign = 'left';
         ctx.font = '20px sans-serif';
-        ctx.fillText("餐廳0284 台北市大安區和平東路二段155巷98號", 22, currentY);
+        ctx.fillText("餐廳0284 台北市大安區和平東路二段", 18, currentY);
         currentY += 28;
-        ctx.fillText("餐廳電話: 02-4040-8240", 22, currentY);
+        ctx.fillText("餐廳電話: 02-4040-8240", 18, currentY);
         currentY += 28;
-        ctx.fillText("機284001   序882700 -38", 22, currentY);
+        ctx.fillText("機284001", 18, currentY);
         currentY += 28;
-        ctx.fillText("----------------------------------------", 22, currentY);
+        ctx.fillText("序882700 -38", 18, currentY);
+        currentY += 28;
+        ctx.fillText("----------------------------------------", 18, currentY);
         currentY += 26;
-        ctx.fillText(`${timeString} 0126`, 22, currentY);
+        ctx.fillText(`${timeString} 0126`, 18, currentY);
         currentY += 32;
 
-        ctx.fillText("----------------------------------------", 22, currentY);
+        // 品項表頭
+        ctx.fillText("----------------------------------------", 18, currentY);
         currentY += 28;
         ctx.font = 'bold 22px sans-serif';
-        ctx.fillText("品名          數量  單價  金額", 22, currentY);
-        currentY += 32;
+        ctx.fillText("品名          數量  單價  金額", 18, currentY);
+        currentY += 34;
 
+        // 品項 1：時薪
         ctx.font = '22px sans-serif';
-        ctx.fillText("時薪            2   196   392 TX", 22, currentY);
+        ctx.fillText("時薪", 18, currentY);
+        currentY += 26;
+        ctx.fillText("                2   196  392 TX", 18, currentY);
         currentY += 30;
-        ctx.fillText("叉子           -1   -50   -50 TX", 22, currentY);
+
+        // 品項 2：叉子
+        ctx.fillText("叉子", 18, currentY);
+        currentY += 26;
+        ctx.fillText("                -1   -50  -50 TX", 18, currentY);
         currentY += 42;
 
+        // 杯子＋上傳照片＋上下白色漸層
         const cupTopY = currentY;
         const faceWidth = 220;
         const faceX = 192 - (faceWidth / 2);
-        const faceY = cupTopY + 90;
-        const faceHeight = Math.max(180, cupHeight - 100);
+        const faceY = cupTopY + 95;
+        const faceHeight = Math.max(180, cupHeight - 105);
 
         if (!isDryRun && userImg && userImg.naturalWidth > 0) {
             ctx.save();
-            ctx.filter = 'contrast(180%) grayscale(100%)';
+            ctx.filter = 'contrast(240%) brightness(102%) grayscale(100%)';
 
             const imgRatio = userImg.naturalWidth / userImg.naturalHeight;
             const targetRatio = faceWidth / faceHeight;
@@ -480,65 +464,89 @@ function renderLongReceiptAndSlideDown(userImg) {
             ctx.drawImage(userImg, sx, sy, sWidth, sHeight, faceX, faceY, faceWidth, faceHeight);
             ctx.restore();
 
+            // 上方白色漸層
+            const topFadeHeight = Math.min(130, faceHeight * 0.45);
+            const topGradient = ctx.createLinearGradient(0, faceY, 0, faceY + topFadeHeight);
+            topGradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            topGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = topGradient;
+            ctx.fillRect(faceX, faceY, faceWidth, topFadeHeight);
+
+            // 下方白色漸層
+            const bottomFadeHeight = Math.min(120, faceHeight * 0.45);
+            const bottomFadeStart = faceY + faceHeight - bottomFadeHeight;
+            const bottomGradient = ctx.createLinearGradient(0, bottomFadeStart, 0, faceY + faceHeight);
+            bottomGradient.addColorStop(0, 'rgba(255, 255, 255, 0)');
+            bottomGradient.addColorStop(1, 'rgba(255, 255, 255, 1)');
+            ctx.fillStyle = bottomGradient;
+            ctx.fillRect(faceX, bottomFadeStart, faceWidth, bottomFadeHeight);
+
+            // 疊加透明杯子圖
             if (itemBg && itemBg.complete && itemBg.naturalWidth > 0) {
-                ctx.drawImage(itemBg, 52, cupTopY, cupWidth, cupHeight);
+                const cupX = Math.round((printCanvas.width - cupWidth) / 2);
+                ctx.drawImage(itemBg, cupX, cupTopY, cupWidth, cupHeight);
             }
         }
 
-        currentY = cupTopY + cupHeight + 40;
+        currentY = cupTopY + cupHeight + 45;
 
+        // 總計與發票資訊
         ctx.fillStyle = 'black';
         ctx.textAlign = 'left';
         ctx.font = '22px sans-serif';
-        ctx.fillText("----------------------------------------", 22, currentY);
+        ctx.fillText("----------------------------------------", 18, currentY);
         currentY += 32;
-        ctx.fillText("共 2 項  內用:", 22, currentY);
+
+        ctx.fillText("共 2 項  內用:", 18, currentY);
         ctx.textAlign = 'right';
         ctx.fillText("342", 362, currentY);
         currentY += 30;
 
         ctx.textAlign = 'left';
-        ctx.fillText("         總計:", 22, currentY);
+        ctx.fillText("         總計:", 18, currentY);
         ctx.textAlign = 'right';
         ctx.fillText("342", 362, currentY);
         currentY += 30;
 
         ctx.textAlign = 'left';
-        ctx.fillText("發票金額", 22, currentY);
+        ctx.fillText("發票金額", 18, currentY);
         ctx.textAlign = 'right';
         ctx.fillText("342", 362, currentY);
-        currentY += 40;
+        currentY += 38;
 
         ctx.textAlign = 'left';
-        ctx.fillText("信用卡卡號: ************0081", 22, currentY);
-        currentY += 45;
+        ctx.fillText("信用卡卡號: ************0081", 18, currentY);
+        currentY += 55;
 
+        // 備註
         ctx.font = 'bold 22px sans-serif';
-        ctx.fillText("備註：", 22, currentY);
-        currentY += 30;
-        ctx.font = '20px sans-serif';
-        ctx.fillText("1. 商品退貨，請持本聯辦理。", 22, currentY);
-        currentY += 28;
-        ctx.fillText("2. 少了一隻叉子，扣薪賠償。", 22, currentY);
-        currentY += 45;
-
-        ctx.textAlign = 'center';
-        ctx.font = 'bold 20px sans-serif';
-        ctx.fillText("歡 迎 您 再 度 光 臨", 192, currentY);
+        ctx.fillText("備註：", 18, currentY);
         currentY += 32;
 
-        const bottomEdgeY = currentY + 12;
+        ctx.font = '20px sans-serif';
+        ctx.fillText("1. 商品退貨，請持本聯辦理。", 18, currentY);
+        currentY += 30;
+        ctx.fillText("2. 請妥善保管您的消費明細聯，瑕", 18, currentY);
+        currentY += 28;
+        ctx.fillText("   疵商品退貨或更換，請憑交易明", 18, currentY);
+        currentY += 28;
+        ctx.fillText("   細，並於七日之內辦理。", 18, currentY);
+        currentY += 65;
 
+        // 底部框線與「歡 迎 您 再 度 光 臨」
+        ctx.textAlign = 'center';
         if (!isDryRun) {
             ctx.save();
-            ctx.strokeStyle = '#111111';
+            ctx.strokeStyle = 'black';
             ctx.lineWidth = 2;
-            ctx.strokeRect(frameX, topEdgeY, frameWidth, bottomEdgeY - topEdgeY);
-            drawSawToothEdge(bottomEdgeY, 1);
+            ctx.strokeRect(50, currentY - 28, 284, 42);
             ctx.restore();
         }
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillText("歡 迎 您 再 度 光 臨", 192, currentY);
+        currentY += 80;
 
-        return bottomEdgeY + 28;
+        return currentY;
     }
 
     printCanvas.width = 384;
@@ -572,14 +580,8 @@ function renderLongReceiptAndSlideDown(userImg) {
     if (restartBtn) {
         setTimeout(() => {
             restartBtn.style.display = 'inline-block';
-        }, 2800);
+        }, 6000);
     }
-}
-
-if (restartBtn) {
-    restartBtn.addEventListener('click', () => {
-        location.reload();
-    });
 }
 
 // ==========================================

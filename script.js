@@ -243,6 +243,8 @@ function scatterForks(totalHeight) {
 
             this.classList.add('clicked');
             this.classList.remove('hint-highlight');
+            this.classList.remove('spin-flash-effect');
+            void this.offsetWidth;
             this.classList.add('spin-flash-effect');
 
             count++;
@@ -258,14 +260,19 @@ function scatterForks(totalHeight) {
             }
 
             setTimeout(() => {
-                if (count === maxForks && submitBtn) {
-                    submitBtn.style.display = 'block';
+                if (count === maxForks) {
+                    if (submitBtn) {
+                        submitBtn.style.display = 'block';
+                    }
+                    window.scrollTo({
+                        top: Math.max(document.body.scrollHeight, document.documentElement.scrollHeight),
+                        behavior: 'smooth'
+                    });
                 }
             }, 600);
         };
     });
 }
-
 if (hintBtn) {
     hintBtn.onclick = function () {
         const remainingForks = Array.from(document.querySelectorAll('.fork'))

@@ -1,0 +1,621 @@
+if ('scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
+}
+
+const bgmGame = new Audio('image/game.mp3');
+bgmGame.loop = true;
+const bgmThiefEnd = new Audio('image/thief.mp3');
+bgmThiefEnd.loop = true;
+
+let count = 0;
+const maxForks = 10;
+const counterDisplay = document.getElementById('counter');
+const submitBtn = document.getElementById('submit-btn');
+const bgImage = document.getElementById('bg-image');
+const hintBtn = document.getElementById('hint-btn');
+
+const introScreen = document.getElementById('intro-screen');
+const introVideo = document.getElementById('intro-video');
+const chatScreen = document.getElementById('chat-screen');
+const forkGuideOverlay = document.getElementById('fork-guide-overlay');
+let forkGuideStarted = false;
+
+const chatImages = [
+    'image/IMG_3052.PNG',
+    'image/IMG_3053.PNG',
+    'image/IMG_3054.PNG',
+    'image/IMG_3068.PNG',
+    'image/IMG_3069.PNG'
+];
+
+const chatSounds = [
+    'image/sound1.mp3',
+    'image/sound1.mp3',
+    'image/sound1.mp3',
+    'image/sound1.mp3',
+    'image/sound1.mp3'
+];
+
+let currentChatIndex = 0;
+let receiptDropped = false;
+let isAnimating = false;
+
+const printCanvas = document.getElementById('print-canvas');
+const ctx = printCanvas ? printCanvas.getContext('2d') : null;
+const photoUploadInput = document.getElementById('photo-upload-input');
+const finalPrintImg = document.getElementById('final-print-img');
+const uploadPanel = document.getElementById('upload-panel');
+const restartBtn = document.getElementById('restart-btn');
+
+// ======== 「請找到這些叉子」提示畫面控制 ========
+function showForkGuide() {
+    if (!forkGuideOverlay || forkGuideStarted) return;
+    forkGuideOverlay.style.display = 'flex';
+    requestAnimationFrame(() => {
+        forkGuideOverlay.classList.remove('is-hidden');
+    });
+}
+
+function startForkGame() {
+    document.body.classList.add('game-active');
+    bgmGame.play().catch(() => console.log("等待音樂檔"));
+
+    const timerEl = document.getElementById('tensionTimer');
+    if (timerEl) timerEl.style.display = 'block';
+    if (counterDisplay) counterDisplay.style.display = 'block';
+    if (hintBtn) hintBtn.style.display = 'block';
+
+    startGameTimer();
+}
+
+if (forkGuideOverlay) {
+    forkGuideOverlay.addEventListener('click', () => {
+        if (forkGuideStarted) return;
+        forkGuideStarted = true;
+
+        forkGuideOverlay.classList.add('is-hidden');
+        setTimeout(() => {
+            forkGuideOverlay.style.display = 'none';
+            startForkGame();
+        }, 350);
+    });
+}
+
+// ======== 對話與收據分兩段推進 ========
+function showNextMessage() {
+    // 第一部分：依序彈出所有對話訊息
+    if (currentChatIndex < chatImages.length) {
+        const msgAudio = new Audio(chatSounds[currentChatIndex]);
+        msgAudio.play().catch(() => console.log("等待音效檔放入"));
+
+        const img = document.createElement('img');
+        img.src = chatImages[currentChatIndex];
+        img.className = 'chat-msg';
+        chatScreen.appendChild(img);
+
+        requestAnimationFrame(() => {
+            img.style.opacity = '1';
+        });
+
+        currentChatIndex++;
+        return;
+    }
+
+    // 第二部分：對話全部彈出後，再點一下才讓收據從天而降
+    if (!receiptDropped) {
+        receiptDropped = true;
+
+        const receipt = document.getElementById('receipt-img');
+        if (receipt) {
+            requestAnimationFrame(() => {
+                receipt.classList.add('slide-down');
+            });
+        }
+
+        const receiptAudio = new Audio('image/receipt.mp3');
+        receiptAudio.play().catch(() => console.log("等待收據音效檔放入"));
+
+        const hint = document.getElementById('chat-hint');
+        if (hint) {
+            setTimeout(() => {
+                hint.classList.add('show');
+            }, 900);
+        }
+        return;
+    }
+
+    // 收據降落後，再點一下讓收據淡出隱藏並進入遊戲主場景
+    const receipt = document.getElementById('receipt-img');
+    const hint = document.getElementById('chat-hint');
+    if (receipt) {
+        receipt.classList.add('fade-out');
+        setTimeout(() => {
+            receipt.style.display = 'none';
+        }, 500);
+    }
+    if (hint) {
+        hint.classList.remove('show');
+        hint.style.display = 'none';
+    }
+
+    document.body.classList.add('game-active');
+    chatScreen.style.pointerEvents = 'none';
+
+    window.scrollTo({
+        top: window.innerHeight,
+        behavior: 'smooth'
+    });
+
+    setTimeout(() => {
+        showForkGuide();
+    }, 450);
+}
+
+// ======== 點擊開場影片 ========
+if (introScreen) {
+    introScreen.onclick = function () {
+        if (isAnimating) return;
+        isAnimating = true;
+
+        window.scrollTo(0, 0);
+        introScreen.style.opacity = '0';
+
+        setTimeout(() => {
+            introScreen.style.display = 'none';
+            if (introVideo) introVideo.pause();
+
+            showNextMessage();
+            isAnimating = false;
+        }, 500);
+    };
+}
+
+// ======== 點擊對話畫面 ========
+if (chatScreen) {
+    chatScreen.onclick = function () {
+        showNextMessage();
+    };
+}
+
+window.onload = function () {
+    if (introVideo) {
+        introVideo.muted = true;
+        introVideo.play().catch(() => {});
+    }
+
+    document.body.classList.remove('game-active');
+    window.scrollTo(0, 0);
+    setTimeout(() => {
+        window.scrollTo(0, 0);
+    }, 50);
+
+    let totalHeight = bgImage ? bgImage.clientHeight : 2800;
+    if (!totalHeight || totalHeight < 1000) {
+        totalHeight = 2800;
+    }
+    scatterForks(totalHeight);
+};
+
+function scatterForks(totalHeight) {
+    const forks = document.querySelectorAll('.fork');
+    const forkSize = Math.min(110, Math.max(68, Math.round(window.innerWidth * 0.18)));
+    const maxLeft = Math.max(16, window.innerWidth - forkSize - 16);
+    const startY = Math.floor(totalHeight * 0.12);
+    const endY = Math.floor(totalHeight * 0.86);
+    const usableHeight = Math.max(200, endY - startY);
+
+    forks.forEach(fork => {
+        const randomX = Math.floor(Math.random() * maxLeft);
+        const randomY = Math.floor(Math.random() * usableHeight) + startY;
+
+        fork.style.left = randomX + 'px';
+        fork.style.top = randomY + 'px';
+
+        fork.onclick = function () {
+            if (!forkGuideStarted) return;
+            if (this.classList.contains('clicked')) return;
+
+            const forkAudio = new Audio('image/fork.mp3');
+            forkAudio.play().catch(() => console.log("等待叉子音效檔放入"));
+
+            this.classList.add('clicked');
+            this.classList.remove('hint-highlight');
+            this.classList.add('spin-flash-effect');
+
+            count++;
+            if (counterDisplay) {
+                counterDisplay.innerText = `找到的叉子數量：${count} / ${maxForks}`;
+            }
+
+            if (count === maxForks) {
+                if (hintBtn) hintBtn.style.display = 'none';
+                const timerEl = document.getElementById('tensionTimer');
+                if (timerEl) timerEl.style.display = 'none';
+                stopGameTimer();
+            }
+
+            setTimeout(() => {
+                if (count === maxForks && submitBtn) {
+                    submitBtn.style.display = 'block';
+                }
+            }, 600);
+        };
+    });
+}
+
+if (hintBtn) {
+    hintBtn.onclick = function () {
+        const remainingForks = Array.from(document.querySelectorAll('.fork'))
+            .filter(f => !f.classList.contains('clicked'));
+
+        if (remainingForks.length === 0) return;
+
+        const unhighlighted = remainingForks.filter(f => !f.classList.contains('hint-highlight'));
+        const pool = unhighlighted.length > 0 ? unhighlighted : remainingForks;
+        const targetFork = pool[Math.floor(Math.random() * pool.length)];
+
+        targetFork.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetFork.classList.add('hint-highlight');
+    };
+}
+
+function typeWriter(element, text, speed, callback) {
+    if (!element) {
+        if (callback) callback();
+        return;
+    }
+    let i = 0;
+    element.innerHTML = "";
+    function type() {
+        if (i < text.length) {
+            element.innerHTML += text.charAt(i);
+            i++;
+            setTimeout(type, speed);
+        } else if (callback) {
+            callback();
+        }
+    }
+    type();
+}
+
+if (submitBtn) {
+    submitBtn.onclick = function () {
+        const blackScreen = document.getElementById('black-screen');
+        const thief = document.getElementById('thief-character');
+        const text1 = document.getElementById('typewriter-text1');
+        const text2 = document.getElementById('typewriter-text2');
+
+        submitBtn.style.display = 'none';
+        if (blackScreen) blackScreen.style.display = 'flex';
+
+        bgmGame.pause();
+        bgmGame.currentTime = 0;
+        bgmThiefEnd.play().catch(() => console.log("等待音樂檔"));
+
+        setTimeout(() => {
+            if (thief) thief.style.opacity = '1';
+        }, 600);
+
+        setTimeout(() => {
+            typeWriter(text1, "", 150, () => {
+                if (text1) text1.classList.add('done');
+                setTimeout(() => {
+                    if (thief) thief.classList.add('run-away');
+                    setTimeout(() => {
+                        if (text1) text1.style.display = 'none';
+                        setTimeout(() => {
+                            if (text2) text2.style.visibility = 'visible';
+
+                            const msg = "原以為可以順利下班，\n實際上你遇到了偷走叉子的客人，\n他在你沒注意到的時候，帶著叉子離開餐廳了。\n\n少了一隻叉子，\n老闆發現之後非常生氣，\n嚴厲責罵了你，並且讓你以賠償損失為由扣了薪水。";
+
+                            typeWriter(text2, msg, 20, () => {
+                                if (text2) text2.classList.add('done');
+                                setTimeout(() => {
+                                    if (blackScreen) blackScreen.style.display = 'none';
+                                    const hardwareSection = document.getElementById('hardware-section');
+                                    if (hardwareSection) hardwareSection.style.display = 'block';
+                                }, 1200);
+                            });
+                        }, 300);
+                    }, 1000);
+                }, 500);
+            });
+        }, 1800);
+    };
+}
+
+// ======== 上傳照片後生成長條收據並從上方滑落 ========
+if (photoUploadInput) {
+    photoUploadInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const uploadedImg = new Image();
+            uploadedImg.onload = () => {
+                renderLongReceiptAndSlideDown(uploadedImg);
+            };
+            uploadedImg.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+function renderLongReceiptAndSlideDown(userImg) {
+    if (!printCanvas || !ctx || !finalPrintImg) return;
+
+    const itemBg = document.getElementById('print-item-bg');
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const timeString = `${year}/${month}/${day} ${hours}:${minutes}`;
+
+    let cupWidth = 280;
+    let cupHeight = 550;
+    if (itemBg && itemBg.naturalWidth > 0) {
+        const aspectRatio = itemBg.naturalHeight / itemBg.naturalWidth;
+        cupHeight = Math.round(cupWidth * aspectRatio);
+    }
+
+    const frameX = 10;
+    const frameWidth = printCanvas.width - frameX * 2; // 364
+    const sawToothStep = 12;
+    const sawToothDepth = 8;
+
+    // 畫頂部或底部鋸齒邊緣
+    function drawSawToothEdge(yBase, direction) {
+        // direction: -1 代表往上凸，1 代表往下凸
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(frameX, yBase);
+        for (let x = frameX; x < frameX + frameWidth; x += sawToothStep) {
+            const midX = x + sawToothStep / 2;
+            const nextX = Math.min(x + sawToothStep, frameX + frameWidth);
+            ctx.lineTo(midX, yBase + direction * sawToothDepth);
+            ctx.lineTo(nextX, yBase);
+        }
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function drawReceiptContent(isDryRun) {
+        let currentY = 36;
+        const topEdgeY = 20;
+
+        if (!isDryRun) {
+            drawSawToothEdge(topEdgeY, -1);
+        }
+
+        currentY = topEdgeY + 24;
+
+        ctx.fillStyle = 'black';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 22px monospace';
+        ctx.fillText("*******************************", 192, currentY);
+        currentY += 32;
+
+        ctx.font = 'bold 32px sans-serif';
+        ctx.fillText("交 易 明 細", 192, currentY);
+        currentY += 50;
+
+        ctx.font = 'bold 22px monospace';
+        ctx.fillText("*******************************", 192, currentY);
+        currentY += 50;
+
+        ctx.textAlign = 'left';
+        ctx.font = '20px sans-serif';
+        ctx.fillText("餐廳0284 台北市大安區和平東路二段155巷98號", 22, currentY);
+        currentY += 28;
+        ctx.fillText("餐廳電話: 02-4040-8240", 22, currentY);
+        currentY += 28;
+        ctx.fillText("機284001   序882700 -38", 22, currentY);
+        currentY += 28;
+        ctx.fillText("----------------------------------------", 22, currentY);
+        currentY += 26;
+        ctx.fillText(`${timeString} 0126`, 22, currentY);
+        currentY += 32;
+
+        ctx.fillText("----------------------------------------", 22, currentY);
+        currentY += 28;
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText("品名          數量  單價  金額", 22, currentY);
+        currentY += 32;
+
+        ctx.font = '22px sans-serif';
+        ctx.fillText("時薪            2   196   392 TX", 22, currentY);
+        currentY += 30;
+        ctx.fillText("叉子           -1   -50   -50 TX", 22, currentY);
+        currentY += 42;
+
+        const cupTopY = currentY;
+        const faceWidth = 220;
+        const faceX = 192 - (faceWidth / 2);
+        const faceY = cupTopY + 90;
+        const faceHeight = Math.max(180, cupHeight - 100);
+
+        if (!isDryRun && userImg && userImg.naturalWidth > 0) {
+            ctx.save();
+            ctx.filter = 'contrast(180%) grayscale(100%)';
+
+            const imgRatio = userImg.naturalWidth / userImg.naturalHeight;
+            const targetRatio = faceWidth / faceHeight;
+            let sx = 0, sy = 0, sWidth = userImg.naturalWidth, sHeight = userImg.naturalHeight;
+
+            if (imgRatio > targetRatio) {
+                sWidth = userImg.naturalHeight * targetRatio;
+                sx = (userImg.naturalWidth - sWidth) / 2;
+            } else {
+                sHeight = userImg.naturalWidth / targetRatio;
+                sy = (userImg.naturalHeight - sHeight) / 2;
+            }
+
+            ctx.drawImage(userImg, sx, sy, sWidth, sHeight, faceX, faceY, faceWidth, faceHeight);
+            ctx.restore();
+
+            if (itemBg && itemBg.complete && itemBg.naturalWidth > 0) {
+                ctx.drawImage(itemBg, 52, cupTopY, cupWidth, cupHeight);
+            }
+        }
+
+        currentY = cupTopY + cupHeight + 40;
+
+        ctx.fillStyle = 'black';
+        ctx.textAlign = 'left';
+        ctx.font = '22px sans-serif';
+        ctx.fillText("----------------------------------------", 22, currentY);
+        currentY += 32;
+        ctx.fillText("共 2 項  內用:", 22, currentY);
+        ctx.textAlign = 'right';
+        ctx.fillText("342", 362, currentY);
+        currentY += 30;
+
+        ctx.textAlign = 'left';
+        ctx.fillText("         總計:", 22, currentY);
+        ctx.textAlign = 'right';
+        ctx.fillText("342", 362, currentY);
+        currentY += 30;
+
+        ctx.textAlign = 'left';
+        ctx.fillText("發票金額", 22, currentY);
+        ctx.textAlign = 'right';
+        ctx.fillText("342", 362, currentY);
+        currentY += 40;
+
+        ctx.textAlign = 'left';
+        ctx.fillText("信用卡卡號: ************0081", 22, currentY);
+        currentY += 45;
+
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText("備註：", 22, currentY);
+        currentY += 30;
+        ctx.font = '20px sans-serif';
+        ctx.fillText("1. 商品退貨，請持本聯辦理。", 22, currentY);
+        currentY += 28;
+        ctx.fillText("2. 少了一隻叉子，扣薪賠償。", 22, currentY);
+        currentY += 45;
+
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillText("歡 迎 您 再 度 光 臨", 192, currentY);
+        currentY += 32;
+
+        const bottomEdgeY = currentY + 12;
+
+        // 整張收據外框（上下鋸齒之間）
+        if (!isDryRun) {
+            ctx.save();
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(frameX, topEdgeY, frameWidth, bottomEdgeY - topEdgeY);
+            drawSawToothEdge(bottomEdgeY, 1);
+            ctx.restore();
+        }
+
+        return bottomEdgeY + 28;
+    }
+
+    printCanvas.width = 384;
+    printCanvas.height = drawReceiptContent(true);
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, printCanvas.width, printCanvas.height);
+    ctx.restore();
+
+    drawReceiptContent(false);
+
+    if (uploadPanel) {
+        uploadPanel.style.display = 'none';
+    }
+
+    finalPrintImg.src = printCanvas.toDataURL('image/png');
+    finalPrintImg.style.display = 'block';
+    finalPrintImg.classList.remove('slide-in');
+
+    // 滑下來時播放音效
+    const slideAudio = new Audio('image/receipt.mp3');
+    slideAudio.play().catch(() => console.log("等待收據滑落音效檔"));
+
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            finalPrintImg.classList.add('slide-in');
+        });
+    });
+
+    if (restartBtn) {
+        setTimeout(() => {
+            restartBtn.style.display = 'inline-block';
+        }, 2800);
+    }
+}
+
+// ==========================================
+// 💡 壓迫感計時器與震動系統底層邏輯
+// ==========================================
+let gameStartTime = 0;
+let isGameRunning = false;
+const SHAKE_START_TIME = 20000;
+const MAX_SHAKE = 6;
+
+function startGameTimer() {
+    gameStartTime = Date.now();
+    isGameRunning = true;
+    updateGameLoop();
+}
+
+function stopGameTimer() {
+    isGameRunning = false;
+    const gameArea = document.getElementById('game-area');
+    if (gameArea) {
+        gameArea.style.transform = 'translate(0px, 0px)';
+    }
+}
+
+function updateGameLoop() {
+    if (!isGameRunning) return;
+
+    const elapsedTime = Date.now() - gameStartTime;
+
+    const minutes = Math.floor(elapsedTime / 60000);
+    const seconds = Math.floor((elapsedTime % 60000) / 1000);
+    const milliseconds = Math.floor((elapsedTime % 1000) / 10);
+
+    const formattedTime =
+        String(minutes).padStart(2, '0') + ":" +
+        String(seconds).padStart(2, '0') + ":" +
+        String(milliseconds).padStart(2, '0');
+
+    const timerEl = document.getElementById('tensionTimer');
+    if (timerEl) {
+        timerEl.innerText = formattedTime;
+    }
+
+    let shakeIntensity = 0;
+    if (elapsedTime > SHAKE_START_TIME) {
+        shakeIntensity = (elapsedTime - SHAKE_START_TIME) / 1000;
+        if (shakeIntensity > MAX_SHAKE) {
+            shakeIntensity = MAX_SHAKE;
+        }
+    }
+
+    const gameArea = document.getElementById('game-area');
+    if (gameArea) {
+        if (shakeIntensity > 0) {
+            const randomX = (Math.random() - 0.5) * 2 * shakeIntensity;
+            const randomY = (Math.random() - 0.5) * 2 * shakeIntensity;
+            gameArea.style.transform = `translate(${randomX}px, ${randomY}px)`;
+        } else {
+            gameArea.style.transform = 'translate(0px, 0px)';
+        }
+    }
+
+    requestAnimationFrame(updateGameLoop);
+}

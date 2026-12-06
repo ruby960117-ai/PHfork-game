@@ -1,0 +1,467 @@
+@import url('https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400&display=swap');
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* ======== 基礎設定 ======== */
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    font-family: 'Cubic 11', 'LXGW WenKai TC', 'Noto Sans TC', sans-serif;
+    font-weight: 400;
+    background-color: #aae0fa;
+    overflow: hidden;
+}
+
+body.game-active {
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* ======== 開場影片 ======== */
+#intro-screen {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    background-color: white;
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: opacity 0.5s ease;
+}
+
+#intro-video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background-color: white;
+}
+
+.white-cover {
+    position: absolute;
+    top: 0;
+    width: 14vw;
+    height: 100%;
+    background-color: white;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.left-cover { left: 0; }
+.right-cover { right: 0; }
+
+#intro-hint {
+    position: absolute;
+    bottom: max(28px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: clamp(15px, 4vw, 20px);
+    font-weight: bold;
+    color: #333;
+    background: rgba(255, 255, 255, 0.88);
+    padding: 10px 20px;
+    border-radius: 12px;
+    white-space: nowrap;
+    animation: flash 0.8s infinite alternate;
+    pointer-events: none;
+    z-index: 10;
+}
+
+/* ======== 對話區塊 ======== */
+#chat-section {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    background-color: white;
+    overflow: hidden;
+    z-index: 20;
+}
+
+#chat-screen {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    z-index: 25;
+}
+
+.chat-msg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    mix-blend-mode: multiply;
+    pointer-events: none;
+    z-index: 30;
+}
+
+/* ======== 對話頁下方的提示文字 ======== */
+#chat-hint {
+    position: fixed;
+    bottom: max(36px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    max-width: 480px;
+    text-align: center;
+    color: #555555;
+    background: rgba(255, 255, 255, 0.9);
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: clamp(14px, 3.8vw, 17px);
+    letter-spacing: 1.5px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s ease-in-out;
+    z-index: 40;
+}
+
+#chat-hint.show {
+    opacity: 1;
+    animation: breath 2s infinite alternate;
+}
+
+@keyframes breath {
+    from { opacity: 0.65; }
+    to { opacity: 1; }
+}
+
+/* ======== 對話後從天而降的收據 ======== */
+#receipt-img {
+    position: fixed;
+    top: -120vh;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(76vw, 340px);
+    max-height: 75dvh;
+    object-fit: contain;
+    z-index: 35;
+    transition: top 2.6s cubic-bezier(0.22, 1, 0.36, 1);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+}
+
+#receipt-img.slide-down {
+    top: 12dvh;
+}
+
+/* ======== 「請找到這些叉子」提示畫面 ======== */
+#fork-guide-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    background: rgba(255, 255, 255, 0.96);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    cursor: pointer;
+    user-select: none;
+    transition: opacity 0.35s ease;
+}
+
+#fork-guide-overlay.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.fork-guide-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding: 24px 20px;
+    text-align: center;
+    width: 100%;
+    max-width: 420px;
+}
+
+.fork-guide-title {
+    margin: 0;
+    font-size: clamp(20px, 5.5vw, 28px);
+    font-weight: bold;
+    color: #222;
+    letter-spacing: 1.5px;
+}
+
+.fork-guide-images {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+}
+
+.fork-guide-images img {
+    width: clamp(84px, 24vw, 120px);
+    height: clamp(84px, 24vw, 120px);
+    object-fit: contain;
+}
+
+.fork-guide-start {
+    margin: 6px 0 0;
+    font-size: clamp(15px, 4.2vw, 18px);
+    color: #555;
+    animation: flash 0.8s infinite alternate;
+}
+
+/* ======== 遊戲區塊 ======== */
+#game-area {
+    position: relative;
+    width: 100%;
+}
+
+#bg-image {
+    width: 100%;
+    display: block;
+    position: relative;
+    z-index: 1;
+    min-height: 2800px;
+    object-fit: cover;
+}
+
+/* ======== HUD 狀態列 ======== */
+#tensionTimer {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: clamp(22px, 6.5vw, 36px);
+    color: #e60000;
+    background: rgba(255, 255, 255, 0.85);
+    padding: 4px 12px;
+    border-radius: 10px;
+    font-family: monospace;
+    font-weight: bold;
+    z-index: 120;
+    text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.2);
+    pointer-events: none;
+}
+
+#counter {
+    position: fixed;
+    top: calc(max(14px, env(safe-area-inset-top)) + 52px);
+    right: 12px;
+    background: rgba(255, 255, 255, 0.92);
+    padding: 8px 12px;
+    font-size: clamp(13px, 3.6vw, 18px);
+    font-weight: bold;
+    border-radius: 10px;
+    border: 2px solid #333;
+    z-index: 110;
+}
+
+#hint-btn {
+    position: fixed;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    right: 12px;
+    background: #ffebcd;
+    padding: 10px 14px;
+    font-size: clamp(14px, 3.8vw, 18px);
+    font-weight: bold;
+    border-radius: 12px;
+    border: 2px solid #333;
+    cursor: pointer;
+    z-index: 110;
+    box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* ======== 叉子與遊戲特效 ======== */
+.fork {
+    position: absolute;
+    width: clamp(68px, 18vw, 110px);
+    height: clamp(68px, 18vw, 110px);
+    object-fit: contain;
+    cursor: pointer;
+    z-index: 15;
+    will-change: transform, opacity;
+    animation: subtleWiggle 2s infinite ease-in-out;
+}
+
+.fork:nth-child(odd) { animation-delay: 0.5s; }
+.fork:nth-child(3n) { animation-delay: 1.2s; }
+.fork.clicked { transition: none !important; pointer-events: none; animation: none !important; }
+
+@keyframes subtleWiggle {
+    0% { transform: rotate(0deg) translate(0px, 0px); }
+    25% { transform: rotate(-6deg) translate(-1px, 1px); }
+    50% { transform: rotate(0deg) translate(0px, 0px); }
+    75% { transform: rotate(6deg) translate(1px, -1px); }
+    100% { transform: rotate(0deg) translate(0px, 0px); }
+}
+
+.spin-flash-effect {
+    animation: spin-and-glow 0.6s cubic-bezier(0.25, 1, 0.50, 1) forwards !important;
+}
+
+@keyframes spin-and-glow {
+    0% { transform: rotate(0deg) scale(1.2); border-radius: 50%; }
+    50% {
+        transform: rotate(180deg) scale(1.6);
+        background: radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,223,0,0.9) 45%, rgba(255,255,255,0) 80%);
+        border-radius: 50%;
+        box-shadow: 0 0 28px 12px rgba(255, 223, 0, 0.85);
+    }
+    100% { transform: rotate(360deg) scale(0); opacity: 0; }
+}
+
+@keyframes hint-glow {
+    0% { filter: drop-shadow(0 0 5px rgb(250, 213, 0)); transform: scale(1.15); }
+    100% { filter: drop-shadow(0 0 20px rgb(255, 246, 150)); transform: scale(1.4); }
+}
+
+.hint-highlight {
+    animation: hint-glow 0.6s infinite alternate !important;
+}
+
+#submit-btn {
+    position: fixed;
+    bottom: max(24px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(86vw, 360px);
+    display: none;
+    cursor: pointer;
+    animation: flash 0.5s infinite alternate;
+    z-index: 130;
+}
+
+@keyframes flash {
+    from { opacity: 1; }
+    to { opacity: 0.35; }
+}
+
+/* ======== 結局：黑屏與打字機 ======== */
+#black-screen {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    background-color: black;
+    z-index: 500;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+}
+
+#thief-character {
+    width: min(55vw, 220px);
+    margin-bottom: 24px;
+    opacity: 0;
+    transition: opacity 0.8s ease-in, transform 1s ease-in;
+}
+
+.run-away {
+    transform: translateX(-160vw);
+}
+
+#typewriter-text2 {
+    color: rgb(200, 200, 200);
+    font-size: clamp(14px, 3.8vw, 17px);
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    line-height: 2;
+    letter-spacing: 1px;
+    text-align: center;
+    visibility: hidden;
+    white-space: pre-line;
+}
+
+/* ======== 上傳照片與長條收據從上方滑落 ======== */
+#hardware-section {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    background-color: #141414;
+    z-index: 600;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 24px 16px 64px;
+}
+
+#upload-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 60dvh;
+    text-align: center;
+    color: #fff;
+}
+
+.upload-title {
+    margin: 0;
+    font-size: clamp(16px, 4.5vw, 20px);
+    line-height: 1.6;
+}
+
+.upload-btn {
+    display: inline-block;
+    background: #ffe066;
+    color: #111;
+    font-weight: bold;
+    font-size: 16px;
+    padding: 12px 28px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+#final-receipt-stage {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* 長條圖片從螢幕上方滑下來 */
+#final-print-img {
+    display: none;
+    width: min(88vw, 384px);
+    height: auto;
+    border-radius: 4px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    transform: translateY(-110vh);
+    opacity: 0;
+    transition: transform 2.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+}
+
+#final-print-img.slide-in {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+#restart-btn {
+    margin-top: 24px;
+    padding: 10px 24px;
+    font-size: 15px;
+    font-weight: bold;
+    border: none;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #111;
+    cursor: pointer;
+}
+
+#receipt-img.fade-out {
+    opacity: 0;
+    transition: top 2.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+    pointer-events: none;
+}

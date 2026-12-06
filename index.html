@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>fork</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 💡 1. 開場影片區塊 -->
+    <div id="intro-screen">
+        <video src="image/PHintro.mp4" id="intro-video" autoplay loop playsinline></video>
+        <div class="white-cover left-cover"></div>
+        <div class="white-cover right-cover"></div>
+        <div id="intro-hint">點擊螢幕進行下一步</div>
+    </div>
+
+    <!-- 💡 2. 首頁對話區 (佔滿第一個螢幕) -->
+    <div id="chat-section">
+        <div id="chat-screen"></div>
+
+        <!-- 💡 從天而降的收據 -->
+        <img src="image/IMG_3049.PNG" id="receipt-img" alt="Receipt">
+        <div id="chat-hint">請完成最後的工作：找到全部的叉子</div>
+    </div>
+
+    <!-- 💡 2.5 遊戲主場景前的「請找到這些叉子」提示畫面 -->
+    <div id="fork-guide-overlay" style="display: none;">
+        <div class="fork-guide-box">
+            <p class="fork-guide-title">請找到這些叉子</p>
+            <div class="fork-guide-images">
+                <img src="image/IMG_3013.PNG" alt="叉子 1">
+                <img src="image/IMG_3014.PNG" alt="叉子 2">
+            </div>
+            <p class="fork-guide-start">點擊以開始</p>
+        </div>
+    </div>
+
+    <div id="tensionTimer" style="display: none;">00:00:00</div>
+    <div id="counter" style="display: none;">找到的叉子數量：0 / 10</div>
+    <div id="hint-btn" style="display: none;">需要提示？🔍</div>
+
+    <!-- 💡 3. 遊戲區塊 -->
+    <div id="game-area">
+        <img src="image/bg2.jpg" id="bg-image" alt="background">
+
+        <img src="image/IMG_3013.PNG" class="fork" alt="fork">
+        <img src="image/IMG_3014.PNG" class="fork" alt="fork">
+        <img src="image/IMG_3015.PNG" class="fork" alt="fork">
+        <img src="image/IMG_3015.PNG" class="fork" alt="fork">
+        <img src="image/IMG_3014.PNG" class="fork" alt="fork">
+
+        <img src="image/IMG_3018.PNG" class="fork" alt="fork">
+        <img src="image/IMG_3019.PNG" class="fork" alt="fork">
+        <img src="image/IMG_3020.PNG" class="fork" alt="fork">
+        <img src="image/IMG_3022.PNG" class="fork" alt="fork">
+        <img src="image/IMG_3022.PNG" class="fork" alt="fork">
+
+        <img src="image/IMG_3043.PNG" id="submit-btn" alt="Submit">
+    </div>
+
+    <!-- 結局文字區塊 -->
+    <div id="black-screen">
+        <img src="image/IMG_3042.PNG" id="thief-character" alt="Thief">
+        <div id="typewriter-text1" class="typing-text"></div>
+        <div id="typewriter-text2" class="typing-text"></div>
+    </div>
+
+    <!-- 上傳照片與長條收據滑落區塊 -->
+    <div id="hardware-section" style="display: none;">
+        <div id="upload-panel">
+            <p class="upload-title">請上傳一張照片，生成你的交易明細</p>
+            <label for="photo-upload-input" class="upload-btn">選擇照片</label>
+            <input type="file" id="photo-upload-input" accept="image/*" style="display: none;">
+        </div>
+
+        <img src="image/cup.png" id="print-item-bg" style="display:none;" alt="item">
+        <canvas id="print-canvas" width="384" height="950" style="display:none;"></canvas>
+
+        <div id="final-receipt-stage">
+            <img id="final-print-img" alt="receipt">
+            <button type="button" id="restart-btn" style="display: none;">重新開始</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

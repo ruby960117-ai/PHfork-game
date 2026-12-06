@@ -2,34 +2,39 @@ if ('scrollRestoration' in history) {
     history.scrollRestoration = 'manual';
 }
 
-const bgmGame = new Audio('image/game.mp3');
-bgmGame.loop = true;
-bgmGame.preload = 'auto';
+let audioCtx = null;
 
-const bgmThiefEnd = new Audio('image/thief.mp3');
-bgmThiefEnd.loop = true;
-bgmThiefEnd.preload = 'auto';
-
-const msgAudio = new Audio('image/sound1.mp3');
-msgAudio.preload = 'auto';
-
-const receiptAudio = new Audio('image/receipt.mp3');
-receiptAudio.preload = 'auto';
-
-const forkAudio = new Audio('image/fork.mp3');
-forkAudio.preload = 'auto';
-
-function playSound(audioEl) {
-    if (!audioEl) return;
+function unlockAudioContext() {
     try {
-        audioEl.pause();
-        audioEl.currentTime = 0;
-        const p = audioEl.play();
-        if (p && typeof p.catch === 'function') {
-            p.catch(() => {});
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
         }
     } catch (e) {}
 }
+
+function playSound(src, loop = false) {
+    if (!src) return null;
+    unlockAudioContext();
+    try {
+        const sound = new Audio(src);
+        sound.loop = loop;
+        const p = sound.play();
+        if (p && typeof p.catch === 'function') {
+            p.catch(() => {});
+        }
+        return sound;
+    } catch (e) {
+        return null;
+    }
+}
+
+let bgmGameInstance = null;
+let bgmThiefInstance = null;
 
 let count = 0;
 const maxForks = 10;
@@ -77,7 +82,9 @@ function showForkGuide() {
 
 function startForkGame() {
     document.body.classList.add('game-active');
-    playSound(bgmGame);
+    if (!bgmGameInstance) {
+        bgmGameInstance = playSound('image/game.mp3', true);
+    }
 
     const timerEl = document.getElementById('tensionTimer');
     if (timerEl) timerEl.style.display = 'block';
@@ -89,6 +96,7 @@ function startForkGame() {
 
 if (forkGuideOverlay) {
     forkGuideOverlay.addEventListener('click', () => {
+        unlockAudioContext();
         if (forkGuideStarted) return;
         forkGuideStarted = true;
 
@@ -102,11 +110,13 @@ if (forkGuideOverlay) {
 
 // ======== 對話 -> 提示字 -> 全白畫面＋出單音效＋單子滑落 -> 進遊戲 ========
 function showNextMessage() {
+    unlockAudioContext();
     const hint = document.getElementById('chat-hint');
     const receipt = document.getElementById('receipt-img');
 
+    // 1. 訊息依序彈出
     if (chatStep < chatImages.length) {
-        playSound(msgAudio);
+        playSound('image/sound1.mp3', false);
 
         const img = document.createElement('img');
         img.src = chatImages[chatStep];
@@ -121,6 +131,7 @@ function showNextMessage() {
         return;
     }
 
+    // 2. 訊息全部彈出後，顯示「請完成最後的工作：找到全部的叉子」
     if (chatStep === chatImages.length) {
         if (hint) {
             hint.style.display = 'block';
@@ -132,6 +143,7 @@ function showNextMessage() {
         return;
     }
 
+    // 3. 變成全白畫面 -> 出單的聲音 -> 單子滑落
     if (chatStep === chatImages.length + 1) {
         if (hint) {
             hint.classList.remove('show');
@@ -143,7 +155,7 @@ function showNextMessage() {
             chatScreen.style.backgroundColor = '#ffffff';
         }
 
-        playSound(receiptAudio);
+        playSound('image/receipt.mp3', false);
 
         if (receipt) {
             receipt.style.display = 'block';
@@ -158,6 +170,7 @@ function showNextMessage() {
         return;
     }
 
+    // 4. 單子退場並滑入主遊戲
     if (receipt) {
         receipt.classList.add('fade-out');
         setTimeout(() => {
@@ -181,6 +194,7 @@ function showNextMessage() {
 // ======== 點擊開場影片 ========
 if (introScreen) {
     introScreen.onclick = function () {
+        unlockAudioContext();
         if (isAnimating) return;
         isAnimating = true;
 
@@ -247,7 +261,7 @@ function scatterForks(totalHeight) {
             if (!forkGuideStarted) return;
             if (this.classList.contains('clicked')) return;
 
-            playSound(forkAudio);
+            playSound('image/fork.mp3', false);
 
             this.classList.add('clicked');
             this.classList.remove('hint-highlight');
@@ -284,6 +298,7 @@ function scatterForks(totalHeight) {
 
 if (hintBtn) {
     hintBtn.onclick = function () {
+        unlockAudioContext();
         const remainingForks = Array.from(document.querySelectorAll('.fork'))
             .filter(f => !f.classList.contains('clicked'));
 
@@ -319,6 +334,7 @@ function typeWriter(element, text, speed, callback) {
 
 if (submitBtn) {
     submitBtn.onclick = function () {
+        unlockAudioContext();
         const blackScreen = document.getElementById('black-screen');
         const thief = document.getElementById('thief-character');
         const text1 = document.getElementById('typewriter-text1');
@@ -327,9 +343,14 @@ if (submitBtn) {
         submitBtn.style.display = 'none';
         if (blackScreen) blackScreen.style.display = 'flex';
 
-        bgmGame.pause();
-        bgmGame.currentTime = 0;
-        playSound(bgmThiefEnd);
+        if (bgmGameInstance) {
+            bgmGameInstance.pause();
+            bgmGameInstance.currentTime = 0;
+            bgmGameInstance = null;
+        }
+        if (!bgmThiefInstance) {
+            bgmThiefInstance = playSound('image/thief.mp3', true);
+        }
 
         setTimeout(() => {
             if (thief) thief.style.opacity = '1';
@@ -366,6 +387,7 @@ if (submitBtn) {
 // ======== 上傳照片後生成長條收據並從上方滑落 ========
 if (photoUploadInput) {
     photoUploadInput.addEventListener('change', (e) => {
+        unlockAudioContext();
         const file = e.target.files && e.target.files[0];
         if (!file) return;
 
@@ -573,7 +595,7 @@ function renderLongReceiptAndSlideDown(userImg) {
     finalPrintImg.style.display = 'block';
     finalPrintImg.classList.remove('slide-in');
 
-    playSound(receiptAudio);
+    playSound('image/receipt.mp3', false);
 
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {

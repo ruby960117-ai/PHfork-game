@@ -6,11 +6,18 @@
 }
 
 /* ======== 基礎設定 ======== */
-html, body {
+html {
     margin: 0;
     padding: 0;
     width: 100%;
-    min-height: 100dvh;
+    overflow-x: hidden;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
     font-family: 'Cubic 11', 'LXGW WenKai TC', 'Noto Sans TC', sans-serif;
     font-weight: 400;
     background-color: #aae0fa;
@@ -18,12 +25,14 @@ html, body {
 }
 
 body.game-active {
+    height: auto;
+    min-height: 100dvh;
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
 }
 
-/* ======== 開場影片 ======== */
+/* ======== 開場影片（滿版） ======== */
 #intro-screen {
     position: fixed;
     inset: 0;
@@ -41,22 +50,13 @@ body.game-active {
 #intro-video {
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
     background-color: white;
 }
 
 .white-cover {
-    position: absolute;
-    top: 0;
-    width: 14vw;
-    height: 100%;
-    background-color: white;
-    z-index: 5;
-    pointer-events: none;
+    display: none;
 }
-
-.left-cover { left: 0; }
-.right-cover { right: 0; }
 
 #intro-hint {
     position: absolute;
@@ -66,7 +66,7 @@ body.game-active {
     font-size: clamp(15px, 4vw, 20px);
     font-weight: bold;
     color: #333;
-    background: rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.9);
     padding: 10px 20px;
     border-radius: 12px;
     white-space: nowrap;
@@ -90,8 +90,14 @@ body.game-active {
     inset: 0;
     width: 100%;
     height: 100%;
+    background-color: white;
     cursor: pointer;
+    transition: opacity 0.35s ease;
     z-index: 25;
+}
+
+#chat-screen.clearing {
+    opacity: 0;
 }
 
 .chat-msg {
@@ -116,15 +122,15 @@ body.game-active {
     width: 90%;
     max-width: 480px;
     text-align: center;
-    color: #555555;
-    background: rgba(255, 255, 255, 0.9);
+    color: #333333;
+    background: rgba(255, 255, 255, 0.92);
     padding: 10px 16px;
     border-radius: 12px;
     font-size: clamp(14px, 3.8vw, 17px);
     letter-spacing: 1.5px;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 0.6s ease-in-out;
+    transition: opacity 0.5s ease-in-out;
     z-index: 40;
 }
 
@@ -138,7 +144,7 @@ body.game-active {
     to { opacity: 1; }
 }
 
-/* ======== 對話後從天而降的收據 ======== */
+/* ======== 全白畫面後從天而降的收據 ======== */
 #receipt-img {
     position: fixed;
     top: -120vh;
@@ -148,13 +154,17 @@ body.game-active {
     max-height: 75dvh;
     object-fit: contain;
     z-index: 35;
-    transition: top 2.6s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: top 2.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
     mix-blend-mode: multiply;
     pointer-events: none;
 }
 
 #receipt-img.slide-down {
     top: 12dvh;
+}
+
+#receipt-img.fade-out {
+    opacity: 0;
 }
 
 /* ======== 「請找到這些叉子」提示畫面 ======== */
@@ -431,7 +441,6 @@ body.game-active {
     align-items: center;
 }
 
-/* 長條圖片從螢幕上方滑下來 */
 #final-print-img {
     display: none;
     width: min(88vw, 384px);
@@ -458,10 +467,4 @@ body.game-active {
     background: #ffffff;
     color: #111;
     cursor: pointer;
-}
-
-#receipt-img.fade-out {
-    opacity: 0;
-    transition: top 2.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
-    pointer-events: none;
 }

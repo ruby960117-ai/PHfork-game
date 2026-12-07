@@ -114,7 +114,6 @@ function showNextMessage() {
     const hint = document.getElementById('chat-hint');
     const receipt = document.getElementById('receipt-img');
 
-    // 1. 訊息依序彈出
     if (chatStep < chatImages.length) {
         playSound('image/sound1.mp3', false);
 
@@ -131,7 +130,6 @@ function showNextMessage() {
         return;
     }
 
-    // 2. 訊息全部彈出後，顯示「請完成最後的工作：找到全部的叉子」
     if (chatStep === chatImages.length) {
         if (hint) {
             hint.style.display = 'block';
@@ -143,7 +141,6 @@ function showNextMessage() {
         return;
     }
 
-    // 3. 變成全白畫面 -> 出單的聲音 -> 單子滑落
     if (chatStep === chatImages.length + 1) {
         if (hint) {
             hint.classList.remove('show');
@@ -170,7 +167,6 @@ function showNextMessage() {
         return;
     }
 
-    // 4. 單子退場並滑入主遊戲
     if (receipt) {
         receipt.classList.add('fade-out');
         setTimeout(() => {
@@ -384,7 +380,7 @@ if (submitBtn) {
     };
 }
 
-// ======== 上傳照片後生成長條收據並從上方滑落 ========
+// ======== 上傳照片後生成長條收據並從最上方慢慢滑落 ========
 if (photoUploadInput) {
     photoUploadInput.addEventListener('change', (e) => {
         unlockAudioContext();
@@ -432,7 +428,7 @@ function renderLongReceiptAndSlideDown(userImg) {
         ctx.fillText("*******************************", 192, currentY);
         currentY += 32;
 
-        ctx.font = 'bold 28px sans-serif';
+        ctx.font = 'bold 32px sans-serif';
         ctx.fillText("交 易 明 細", 192, currentY);
         currentY += 50;
 
@@ -497,17 +493,21 @@ function renderLongReceiptAndSlideDown(userImg) {
             ctx.drawImage(userImg, sx, sy, sWidth, sHeight, faceX, faceY, faceWidth, faceHeight);
             ctx.restore();
 
-            const topFadeHeight = Math.min(130, faceHeight * 0.6);
+            // 加強上方白色漸層（覆蓋範圍更深、過渡更柔和）
+            const topFadeHeight = Math.min(210, faceHeight * 0.75);
             const topGradient = ctx.createLinearGradient(0, faceY, 0, faceY + topFadeHeight);
             topGradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            topGradient.addColorStop(0.55, 'rgba(255, 255, 255, 0.72)');
             topGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
             ctx.fillStyle = topGradient;
             ctx.fillRect(faceX, faceY, faceWidth, topFadeHeight);
 
-            const bottomFadeHeight = Math.min(120, faceHeight * 0.45);
+            // 加強下方白色漸層（覆蓋範圍更深、過渡更柔和）
+            const bottomFadeHeight = Math.min(200, faceHeight * 0.72);
             const bottomFadeStart = faceY + faceHeight - bottomFadeHeight;
             const bottomGradient = ctx.createLinearGradient(0, bottomFadeStart, 0, faceY + faceHeight);
             bottomGradient.addColorStop(0, 'rgba(255, 255, 255, 0)');
+            bottomGradient.addColorStop(0.45, 'rgba(255, 255, 255, 0.72)');
             bottomGradient.addColorStop(1, 'rgba(255, 255, 255, 1)');
             ctx.fillStyle = bottomGradient;
             ctx.fillRect(faceX, bottomFadeStart, faceWidth, bottomFadeHeight);
@@ -606,7 +606,7 @@ function renderLongReceiptAndSlideDown(userImg) {
     if (restartBtn) {
         setTimeout(() => {
             restartBtn.style.display = 'inline-block';
-        }, 6000);
+        }, 6500);
     }
 }
 

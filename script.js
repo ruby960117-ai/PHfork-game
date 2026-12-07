@@ -120,6 +120,12 @@ function showNextMessage() {
         const img = document.createElement('img');
         img.src = chatImages[chatStep];
         img.className = 'chat-msg';
+
+        // 第 2 張 (chatStep === 1) 與第 5 張 (chatStep === 4) 往右移一點，同時保留原本往上移的 -8%
+        if (chatStep === 1 || chatStep === 4) {
+            img.style.transform = 'translate(6%, -8%)';
+        }
+
         if (chatScreen) chatScreen.appendChild(img);
 
         requestAnimationFrame(() => {

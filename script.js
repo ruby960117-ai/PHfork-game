@@ -494,7 +494,7 @@ function renderLongReceiptAndSlideDown(userImg) {
             ctx.restore();
 
             // 加強上方白色漸層（覆蓋範圍更深、過渡更柔和）
-            const topFadeHeight = Math.min(210, faceHeight * 0.88);
+            const topFadeHeight = Math.min(210, faceHeight * 1.1);
             const topGradient = ctx.createLinearGradient(0, faceY, 0, faceY + topFadeHeight);
             topGradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
             topGradient.addColorStop(0.55, 'rgba(255, 255, 255, 0.72)');
@@ -554,11 +554,9 @@ function renderLongReceiptAndSlideDown(userImg) {
         ctx.font = '14px sans-serif';
         ctx.fillText("1. 商品退貨，請持本聯辦理。", 18, currentY);
         currentY += 30;
-        ctx.fillText("2. 請妥善保管您的消費明細聯，瑕", 18, currentY);
+        ctx.fillText("2. 請妥善保管您的消費明細聯，瑕疵商品退貨或", 18, currentY);
         currentY += 28;
-        ctx.fillText("   疵商品退貨或更換，請憑交易明", 18, currentY);
-        currentY += 28;
-        ctx.fillText("   細，並於七日之內辦理。", 18, currentY);
+        ctx.fillText("   更換，請憑交易明細，並於七日之內辦理。", 18, currentY);
         currentY += 65;
 
         ctx.textAlign = 'center';

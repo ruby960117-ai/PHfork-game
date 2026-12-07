@@ -434,7 +434,7 @@ function renderLongReceiptAndSlideDown(userImg) {
         ctx.fillText("*******************************", 192, currentY);
         currentY += 32;
 
-        ctx.font = 'bold 32px sans-serif';
+        ctx.font = 'bold 28px sans-serif';
         ctx.fillText("交 易 明 細", 192, currentY);
         currentY += 50;
 
@@ -499,21 +499,21 @@ function renderLongReceiptAndSlideDown(userImg) {
             ctx.drawImage(userImg, sx, sy, sWidth, sHeight, faceX, faceY, faceWidth, faceHeight);
             ctx.restore();
 
-            // 加強上方白色漸層（覆蓋範圍更深、過渡更柔和）
-            const topFadeHeight = Math.min(330, faceHeight * 0.95);
+            // 照片上方（從頂部往下覆蓋更多白色漸層）
+            const topFadeHeight = Math.min(340, faceHeight * 0.98);
             const topGradient = ctx.createLinearGradient(0, faceY, 0, faceY + topFadeHeight);
             topGradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
-            topGradient.addColorStop(0.6, 'rgba(255, 255, 255, 0.88)');
+            topGradient.addColorStop(0.65, 'rgba(255, 255, 255, 0.94)');
             topGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
             ctx.fillStyle = topGradient;
             ctx.fillRect(faceX, faceY, faceWidth, topFadeHeight);
 
-            // 加強下方白色漸層（覆蓋範圍更深、過渡更柔和）
-            const bottomFadeHeight = Math.min(210, faceHeight * 0.72);
+            // 照片下方白色漸層
+            const bottomFadeHeight = Math.min(280, faceHeight * 0.9);
             const bottomFadeStart = faceY + faceHeight - bottomFadeHeight;
             const bottomGradient = ctx.createLinearGradient(0, bottomFadeStart, 0, faceY + faceHeight);
             bottomGradient.addColorStop(0, 'rgba(255, 255, 255, 0)');
-            bottomGradient.addColorStop(0.45, 'rgba(255, 255, 255, 0.72)');
+            bottomGradient.addColorStop(0.4, 'rgba(255, 255, 255, 0.88)');
             bottomGradient.addColorStop(1, 'rgba(255, 255, 255, 1)');
             ctx.fillStyle = bottomGradient;
             ctx.fillRect(faceX, bottomFadeStart, faceWidth, bottomFadeHeight);
@@ -551,7 +551,7 @@ function renderLongReceiptAndSlideDown(userImg) {
 
         ctx.textAlign = 'left';
         ctx.fillText("信用卡卡號: ************0081", 18, currentY);
-        currentY += 55;
+        currentY += 80;
 
         ctx.font = 'bold 16px sans-serif';
         ctx.fillText("備註：", 18, currentY);
@@ -561,9 +561,9 @@ function renderLongReceiptAndSlideDown(userImg) {
         ctx.fillText("1. 商品退貨，請持本聯辦理。", 18, currentY);
         currentY += 30;
         ctx.fillText("2. 請妥善保管您的消費明細聯，瑕疵商品退貨或", 18, currentY);
-        currentY += 28;
+        currentY += 30;
         ctx.fillText("   更換，請憑交易明細，並於七日之內辦理。", 18, currentY);
-        currentY += 65;
+        currentY += 80;
 
         ctx.textAlign = 'center';
         if (!isDryRun) {
@@ -599,6 +599,7 @@ function renderLongReceiptAndSlideDown(userImg) {
     finalPrintImg.style.display = 'block';
     finalPrintImg.classList.remove('slide-in');
 
+    // 播放跟前面收據一樣的出單音效
     playSound('image/receipt.mp3', false);
 
     requestAnimationFrame(() => {

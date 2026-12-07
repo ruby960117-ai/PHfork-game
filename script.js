@@ -595,6 +595,18 @@ function renderLongReceiptAndSlideDown(userImg) {
         uploadPanel.style.display = 'none';
     }
 
+    // 停止結局 BGM，避免蓋掉出單音效
+    if (bgmThiefInstance) {
+        try {
+            bgmThiefInstance.pause();
+            bgmThiefInstance.currentTime = 0;
+        } catch (e) {}
+        bgmThiefInstance = null;
+    }
+
+    finalPrintImg.onload = () => {
+        playSound('image/receipt.mp3', false);
+    };
     finalPrintImg.src = printCanvas.toDataURL('image/png');
     finalPrintImg.style.display = 'block';
     finalPrintImg.classList.remove('slide-in');

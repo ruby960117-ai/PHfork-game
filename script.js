@@ -494,10 +494,10 @@ function renderLongReceiptAndSlideDown(userImg) {
             ctx.restore();
 
             // 加強上方白色漸層（覆蓋範圍更深、過渡更柔和）
-            const topFadeHeight = Math.min(210, faceHeight * 1.5);
+            const topFadeHeight = Math.min(300, faceHeight * 0.95);
             const topGradient = ctx.createLinearGradient(0, faceY, 0, faceY + topFadeHeight);
             topGradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
-            topGradient.addColorStop(0.55, 'rgba(255, 255, 255, 0.72)');
+            topGradient.addColorStop(0.6, 'rgba(255, 255, 255, 0.88)');
             topGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
             ctx.fillStyle = topGradient;
             ctx.fillRect(faceX, faceY, faceWidth, topFadeHeight);

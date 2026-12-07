@@ -391,7 +391,7 @@ body.game-active {
 
 #typewriter-text2 {
     color: rgb(200, 200, 200);
-    font-size: clamp(12px, 3.8vw, 17px);
+    font-size: clamp(12px, 3.8vw, 15px);
     position: absolute;
     top: 28%;
     left: 50%;
@@ -466,7 +466,7 @@ body.game-active {
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
     transform: translateY(-100%);
     opacity: 1;
-    transition: transform 20s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 30s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #final-print-img.slide-in {

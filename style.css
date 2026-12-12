@@ -32,6 +32,16 @@ body.game-active {
     -webkit-overflow-scrolling: touch;
 }
 
+/* ======== 全螢幕滑鼠／觸控拖尾畫布 ======== */
+#star-trail-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    pointer-events: none;
+    z-index: 99999;
+}
+
 /* ======== 開場影片（滿版） ======== */
 #intro-screen {
     position: fixed;
@@ -117,7 +127,7 @@ body.game-active {
 /* ======== 對話頁下方的提示文字 ======== */
 #chat-hint {
     position: fixed;
-    bottom: max(36px, env(safe-area-inset-bottom));
+    bottom: max(56px, env(safe-area-inset-bottom));
     left: 50%;
     transform: translateX(-50%);
     width: 90%;
@@ -138,6 +148,31 @@ body.game-active {
 #chat-hint.show {
     opacity: 1;
     animation: breath 2s infinite alternate;
+}
+
+/* ======== 點擊以繼續提示字 ======== */
+#continue-hint {
+    position: fixed;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    color: #444;
+    font-size: clamp(12px, 3.4vw, 15px);
+    letter-spacing: 1px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    z-index: 45;
+    display: none;
+}
+
+#continue-hint.show {
+    display: block;
+    opacity: 1;
+    animation: breath 1.8s infinite alternate;
 }
 
 @keyframes breath {

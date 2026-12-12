@@ -7,6 +7,9 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- 💡 0. 全螢幕滑鼠／觸控拖尾畫布 -->
+    <canvas id="star-trail-canvas"></canvas>
+
     <!-- 💡 1. 開場影片區塊 -->
     <div id="intro-screen">
         <video src="image/PHintro.mp4" id="intro-video" autoplay loop playsinline></video>
@@ -22,6 +25,7 @@
         <!-- 💡 從天而降的收據 -->
         <img src="image/IMG_3049.PNG" id="receipt-img" alt="Receipt">
         <div id="chat-hint">請完成最後的工作：找到全部的叉子</div>
+        <div id="continue-hint">點擊螢幕繼續</div>
     </div>
 
     <!-- 💡 2.5 遊戲主場景前的「請找到這些叉子」提示畫面 -->
@@ -32,7 +36,7 @@
                 <img src="image/IMG_3013.PNG" alt="叉子 1">
                 <img src="image/IMG_3014.PNG" alt="叉子 2">
             </div>
-            <p class="fork-guide-start">點擊以開始</p>
+            <p class="fork-guide-start">點擊螢幕開始</p>
         </div>
     </div>
 

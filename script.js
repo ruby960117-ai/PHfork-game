@@ -71,6 +71,20 @@ const finalPrintImg = document.getElementById('final-print-img');
 const uploadPanel = document.getElementById('upload-panel');
 const restartBtn = document.getElementById('restart-btn');
 
+function setContinueHint(visible) {
+    const continueHint = document.getElementById('continue-hint');
+    if (!continueHint) return;
+    if (visible) {
+        continueHint.style.display = 'block';
+        requestAnimationFrame(() => {
+            continueHint.classList.add('show');
+        });
+    } else {
+        continueHint.classList.remove('show');
+        continueHint.style.display = 'none';
+    }
+}
+
 // ======== 「請找到這些叉子」提示畫面控制 ========
 function showForkGuide() {
     if (!forkGuideOverlay || forkGuideStarted) return;
@@ -132,11 +146,13 @@ function showNextMessage() {
             img.style.opacity = '1';
         });
 
+        setContinueHint(true);
         chatStep++;
         return;
     }
 
     if (chatStep === chatImages.length) {
+        setContinueHint(false);
         if (hint) {
             hint.style.display = 'block';
             requestAnimationFrame(() => {
@@ -169,9 +185,12 @@ function showNextMessage() {
             });
         }
 
+        setContinueHint(true);
         chatStep++;
         return;
     }
+
+    setContinueHint(false);
 
     if (receipt) {
         receipt.classList.add('fade-out');
@@ -695,3 +714,83 @@ function updateGameLoop() {
 
     requestAnimationFrame(updateGameLoop);
 }
+
+// ======== 原本滑鼠／觸控純拖尾線特效（無星星） ========
+(function initCursorTrailLine() {
+    const trailCanvas = document.getElementById('star-trail-canvas');
+    if (!trailCanvas) return;
+    const tCtx = trailCanvas.getContext('2d');
+    if (!tCtx) return;
+
+    let width = 0;
+    let height = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeTrailCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        trailCanvas.width = Math.floor(width * dpr);
+        trailCanvas.height = Math.floor(height * dpr);
+        trailCanvas.style.width = width + 'px';
+        trailCanvas.style.height = height + 'px';
+        tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    resizeTrailCanvas();
+    window.addEventListener('resize', resizeTrailCanvas);
+
+    const points = [];
+    const maxAge = 260;
+
+    function addPoint(x, y) {
+        points.push({
+            x,
+            y,
+            time: performance.now()
+        });
+    }
+
+    window.addEventListener('pointermove', (e) => {
+        addPoint(e.clientX, e.clientY);
+    }, { passive: true });
+
+    window.addEventListener('pointerdown', (e) => {
+        addPoint(e.clientX, e.clientY);
+    }, { passive: true });
+
+    function renderLineTrail(now) {
+        tCtx.clearRect(0, 0, width, height);
+
+        while (points.length > 0 && now - points[0].time > maxAge) {
+            points.shift();
+        }
+
+        if (points.length > 1) {
+            tCtx.save();
+            tCtx.lineCap = 'round';
+            tCtx.lineJoin = 'round';
+
+            for (let i = 1; i < points.length; i++) {
+                const prev = points[i - 1];
+                const curr = points[i];
+                const age = now - curr.time;
+                const lifeRatio = Math.max(0, 1 - age / maxAge);
+
+                tCtx.beginPath();
+                tCtx.moveTo(prev.x, prev.y);
+                tCtx.lineTo(curr.x, curr.y);
+
+                tCtx.lineWidth = Math.max(1, lifeRatio * 8);
+                tCtx.strokeStyle = `rgba(255, 224, 102, ${lifeRatio * 0.85})`;
+                tCtx.stroke();
+            }
+
+            tCtx.restore();
+        }
+
+        requestAnimationFrame(renderLineTrail);
+    }
+
+    requestAnimationFrame(renderLineTrail);
+})();

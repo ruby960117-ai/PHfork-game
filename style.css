@@ -127,7 +127,7 @@ body.game-active {
 /* ======== 對話頁下方的提示文字 ======== */
 #chat-hint {
     position: fixed;
-    bottom: max(85px, env(safe-area-inset-bottom));
+    bottom: max(110px, env(safe-area-inset-bottom));
     left: 50%;
     transform: translateX(-50%);
     width: 90%;

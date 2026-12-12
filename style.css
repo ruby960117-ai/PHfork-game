@@ -152,7 +152,7 @@ body.game-active {
 
 /* ======== 點擊以繼續提示字 ======== */
 #continue-hint {
-    position: fixed;
+    position: absolute;
     bottom: max(28px, env(safe-area-inset-bottom));
     left: 50%;
     transform: translateX(-50%);
@@ -161,7 +161,7 @@ body.game-active {
     color: #333;
     background: rgba(255, 255, 255, 0.9);
     padding: 10px 20px;
-    border-radius: 12px;
+    border-radius: 14px;
     white-space: nowrap;
     animation: flash 0.8s infinite alternate;
     pointer-events: none;

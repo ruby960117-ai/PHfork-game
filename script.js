@@ -453,7 +453,7 @@ function renderLongReceiptAndSlideDown(userImg) {
         ctx.fillText("*******************************", 192, currentY);
         currentY += 32;
 
-        ctx.font = 'bold 28px sans-serif';
+        ctx.font = 'bold 32px sans-serif';
         ctx.fillText("交 易 明 細", 192, currentY);
         currentY += 50;
 

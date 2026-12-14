@@ -2,10 +2,39 @@ if ('scrollRestoration' in history) {
     history.scrollRestoration = 'manual';
 }
 
-const bgmGame = new Audio('image/game.mp3');
-bgmGame.loop = true;
-const bgmThiefEnd = new Audio('image/thief.mp3');
-bgmThiefEnd.loop = true;
+let audioCtx = null;
+
+function unlockAudioContext() {
+    try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+        }
+    } catch (e) {}
+}
+
+function playSound(src, loop = false) {
+    if (!src) return null;
+    unlockAudioContext();
+    try {
+        const sound = new Audio(src);
+        sound.loop = loop;
+        const p = sound.play();
+        if (p && typeof p.catch === 'function') {
+            p.catch(() => {});
+        }
+        return sound;
+    } catch (e) {
+        return null;
+    }
+}
+
+let bgmGameInstance = null;
+let bgmThiefInstance = null;
 
 let count = 0;
 const maxForks = 10;
@@ -28,16 +57,11 @@ const chatImages = [
     'image/IMG_3069.PNG'
 ];
 
-const chatSounds = [
-    'image/sound1.mp3',
-    'image/sound1.mp3',
-    'image/sound1.mp3',
-    'image/sound1.mp3',
-    'image/sound1.mp3'
-];
-
-let currentChatIndex = 0;
-let receiptDropped = false;
+// 0 ~ chatImages.length-1: 彈出對話訊息
+// chatImages.length: 顯示「請完成最後的工作……」提示
+// chatImages.length + 1: 變全白畫面、播放出單音效並讓單子滑落
+// chatImages.length + 2: 單子退場並進入主遊戲
+let chatStep = 0;
 let isAnimating = false;
 
 const printCanvas = document.getElementById('print-canvas');
@@ -46,6 +70,20 @@ const photoUploadInput = document.getElementById('photo-upload-input');
 const finalPrintImg = document.getElementById('final-print-img');
 const uploadPanel = document.getElementById('upload-panel');
 const restartBtn = document.getElementById('restart-btn');
+
+function setContinueHint(visible) {
+    const continueHint = document.getElementById('continue-hint');
+    if (!continueHint) return;
+    if (visible) {
+        continueHint.style.display = 'block';
+        requestAnimationFrame(() => {
+            continueHint.classList.add('show');
+        });
+    } else {
+        continueHint.classList.remove('show');
+        continueHint.style.display = 'none';
+    }
+}
 
 // ======== 「請找到這些叉子」提示畫面控制 ========
 function showForkGuide() {
@@ -58,7 +96,9 @@ function showForkGuide() {
 
 function startForkGame() {
     document.body.classList.add('game-active');
-    bgmGame.play().catch(() => console.log("等待音樂檔"));
+    if (!bgmGameInstance) {
+        bgmGameInstance = playSound('image/game.mp3', true);
+    }
 
     const timerEl = document.getElementById('tensionTimer');
     if (timerEl) timerEl.style.display = 'block';
@@ -70,6 +110,7 @@ function startForkGame() {
 
 if (forkGuideOverlay) {
     forkGuideOverlay.addEventListener('click', () => {
+        unlockAudioContext();
         if (forkGuideStarted) return;
         forkGuideStarted = true;
 
@@ -81,65 +122,85 @@ if (forkGuideOverlay) {
     });
 }
 
-// ======== 對話與收據分兩段推進 ========
+// ======== 對話 -> 提示字 -> 全白畫面＋出單音效＋單子滑落 -> 進遊戲 ========
 function showNextMessage() {
-    // 第一部分：依序彈出所有對話訊息
-    if (currentChatIndex < chatImages.length) {
-        const msgAudio = new Audio(chatSounds[currentChatIndex]);
-        msgAudio.play().catch(() => console.log("等待音效檔放入"));
+    unlockAudioContext();
+    const hint = document.getElementById('chat-hint');
+    const receipt = document.getElementById('receipt-img');
+
+    if (chatStep < chatImages.length) {
+        playSound('image/sound1.mp3', false);
 
         const img = document.createElement('img');
-        img.src = chatImages[currentChatIndex];
+        img.src = chatImages[chatStep];
         img.className = 'chat-msg';
-        chatScreen.appendChild(img);
+
+        // 第 2 張 (chatStep === 1) 與第 5 張 (chatStep === 4) 往右移一點，同時保留原本往上移的 -8%
+        if (chatStep === 1 || chatStep === 4) {
+            img.style.transform = 'translate(10%, -8%)';
+        }
+
+        if (chatScreen) chatScreen.appendChild(img);
 
         requestAnimationFrame(() => {
             img.style.opacity = '1';
         });
 
-        currentChatIndex++;
+        setContinueHint(true);
+        chatStep++;
         return;
     }
 
-    // 第二部分：對話全部彈出後，再點一下才讓收據從天而降
-    if (!receiptDropped) {
-        receiptDropped = true;
-
-        const receipt = document.getElementById('receipt-img');
-        if (receipt) {
+    if (chatStep === chatImages.length) {
+        setContinueHint(false);
+        if (hint) {
+            hint.style.display = 'block';
             requestAnimationFrame(() => {
-                receipt.classList.add('slide-down');
+                hint.classList.add('show');
+            });
+        }
+        chatStep++;
+        return;
+    }
+
+    if (chatStep === chatImages.length + 1) {
+        if (hint) {
+            hint.classList.remove('show');
+            hint.style.display = 'none';
+        }
+
+        if (chatScreen) {
+            chatScreen.querySelectorAll('.chat-msg').forEach(el => el.remove());
+            chatScreen.style.backgroundColor = '#ffffff';
+        }
+
+        playSound('image/receipt.mp3', false);
+
+        if (receipt) {
+            receipt.style.display = 'block';
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    receipt.classList.add('slide-down');
+                });
             });
         }
 
-        const receiptAudio = new Audio('image/receipt.mp3');
-        receiptAudio.play().catch(() => console.log("等待收據音效檔放入"));
-
-        const hint = document.getElementById('chat-hint');
-        if (hint) {
-            setTimeout(() => {
-                hint.classList.add('show');
-            }, 900);
-        }
+        setContinueHint(true);
+        chatStep++;
         return;
     }
 
-    // 收據降落後，再點一下讓收據淡出隱藏並進入遊戲主場景
-    const receipt = document.getElementById('receipt-img');
-    const hint = document.getElementById('chat-hint');
+    setContinueHint(false);
+
     if (receipt) {
         receipt.classList.add('fade-out');
         setTimeout(() => {
             receipt.style.display = 'none';
-        }, 500);
-    }
-    if (hint) {
-        hint.classList.remove('show');
-        hint.style.display = 'none';
+        }, 450);
     }
 
     document.body.classList.add('game-active');
-    chatScreen.style.pointerEvents = 'none';
+    if (chatScreen) chatScreen.style.pointerEvents = 'none';
 
     window.scrollTo({
         top: window.innerHeight,
@@ -154,8 +215,14 @@ function showNextMessage() {
 // ======== 點擊開場影片 ========
 if (introScreen) {
     introScreen.onclick = function () {
+        unlockAudioContext();
         if (isAnimating) return;
         isAnimating = true;
+
+        if (introVideo) {
+            introVideo.muted = false;
+            introVideo.play().catch(() => {});
+        }
 
         window.scrollTo(0, 0);
         introScreen.style.opacity = '0';
@@ -166,7 +233,7 @@ if (introScreen) {
 
             showNextMessage();
             isAnimating = false;
-        }, 500);
+        }, 450);
     };
 }
 
@@ -215,11 +282,12 @@ function scatterForks(totalHeight) {
             if (!forkGuideStarted) return;
             if (this.classList.contains('clicked')) return;
 
-            const forkAudio = new Audio('image/fork.mp3');
-            forkAudio.play().catch(() => console.log("等待叉子音效檔放入"));
+            playSound('image/fork.mp3', false);
 
             this.classList.add('clicked');
             this.classList.remove('hint-highlight');
+            this.classList.remove('spin-flash-effect');
+            void this.offsetWidth;
             this.classList.add('spin-flash-effect');
 
             count++;
@@ -235,8 +303,14 @@ function scatterForks(totalHeight) {
             }
 
             setTimeout(() => {
-                if (count === maxForks && submitBtn) {
-                    submitBtn.style.display = 'block';
+                if (count === maxForks) {
+                    if (submitBtn) {
+                        submitBtn.style.display = 'block';
+                    }
+                    window.scrollTo({
+                        top: Math.max(document.body.scrollHeight, document.documentElement.scrollHeight),
+                        behavior: 'smooth'
+                    });
                 }
             }, 600);
         };
@@ -245,6 +319,7 @@ function scatterForks(totalHeight) {
 
 if (hintBtn) {
     hintBtn.onclick = function () {
+        unlockAudioContext();
         const remainingForks = Array.from(document.querySelectorAll('.fork'))
             .filter(f => !f.classList.contains('clicked'));
 
@@ -280,6 +355,7 @@ function typeWriter(element, text, speed, callback) {
 
 if (submitBtn) {
     submitBtn.onclick = function () {
+        unlockAudioContext();
         const blackScreen = document.getElementById('black-screen');
         const thief = document.getElementById('thief-character');
         const text1 = document.getElementById('typewriter-text1');
@@ -288,9 +364,14 @@ if (submitBtn) {
         submitBtn.style.display = 'none';
         if (blackScreen) blackScreen.style.display = 'flex';
 
-        bgmGame.pause();
-        bgmGame.currentTime = 0;
-        bgmThiefEnd.play().catch(() => console.log("等待音樂檔"));
+        if (bgmGameInstance) {
+            bgmGameInstance.pause();
+            bgmGameInstance.currentTime = 0;
+            bgmGameInstance = null;
+        }
+        if (!bgmThiefInstance) {
+            bgmThiefInstance = playSound('image/thief.mp3', true);
+        }
 
         setTimeout(() => {
             if (thief) thief.style.opacity = '1';
@@ -308,7 +389,7 @@ if (submitBtn) {
 
                             const msg = "原以為可以順利下班，\n實際上你遇到了偷走叉子的客人，\n他在你沒注意到的時候，帶著叉子離開餐廳了。\n\n少了一隻叉子，\n老闆發現之後非常生氣，\n嚴厲責罵了你，並且讓你以賠償損失為由扣了薪水。";
 
-                            typeWriter(text2, msg, 20, () => {
+                            typeWriter(text2, msg, 100, () => {
                                 if (text2) text2.classList.add('done');
                                 setTimeout(() => {
                                     if (blackScreen) blackScreen.style.display = 'none';
@@ -324,9 +405,10 @@ if (submitBtn) {
     };
 }
 
-// ======== 上傳照片後生成長條收據並從上方滑落 ========
+// ======== 上傳照片後生成長條收據並從最上方慢慢滑落 ========
 if (photoUploadInput) {
     photoUploadInput.addEventListener('change', (e) => {
+        unlockAudioContext();
         const file = e.target.files && e.target.files[0];
         if (!file) return;
 
@@ -362,42 +444,12 @@ function renderLongReceiptAndSlideDown(userImg) {
         cupHeight = Math.round(cupWidth * aspectRatio);
     }
 
-    const frameX = 10;
-    const frameWidth = printCanvas.width - frameX * 2; // 364
-    const sawToothStep = 12;
-    const sawToothDepth = 8;
-
-    // 畫頂部或底部鋸齒邊緣
-    function drawSawToothEdge(yBase, direction) {
-        // direction: -1 代表往上凸，1 代表往下凸
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(frameX, yBase);
-        for (let x = frameX; x < frameX + frameWidth; x += sawToothStep) {
-            const midX = x + sawToothStep / 2;
-            const nextX = Math.min(x + sawToothStep, frameX + frameWidth);
-            ctx.lineTo(midX, yBase + direction * sawToothDepth);
-            ctx.lineTo(nextX, yBase);
-        }
-        ctx.strokeStyle = '#111111';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.restore();
-    }
-
     function drawReceiptContent(isDryRun) {
-        let currentY = 36;
-        const topEdgeY = 20;
-
-        if (!isDryRun) {
-            drawSawToothEdge(topEdgeY, -1);
-        }
-
-        currentY = topEdgeY + 24;
+        let currentY = 60;
 
         ctx.fillStyle = 'black';
         ctx.textAlign = 'center';
-        ctx.font = 'bold 22px monospace';
+        ctx.font = 'bold 18px monospace';
         ctx.fillText("*******************************", 192, currentY);
         currentY += 32;
 
@@ -405,44 +457,51 @@ function renderLongReceiptAndSlideDown(userImg) {
         ctx.fillText("交 易 明 細", 192, currentY);
         currentY += 50;
 
-        ctx.font = 'bold 22px monospace';
+        ctx.font = 'bold 18px monospace';
         ctx.fillText("*******************************", 192, currentY);
-        currentY += 50;
+        currentY += 55;
 
         ctx.textAlign = 'left';
-        ctx.font = '20px sans-serif';
-        ctx.fillText("餐廳0284 台北市大安區和平東路二段155巷98號", 22, currentY);
+        ctx.font = '16px sans-serif';
+        ctx.fillText("餐廳0284 台北市大安區和平東路二段", 18, currentY);
         currentY += 28;
-        ctx.fillText("餐廳電話: 02-4040-8240", 22, currentY);
+        ctx.fillText("餐廳電話: 02-4040-8240", 18, currentY);
         currentY += 28;
-        ctx.fillText("機284001   序882700 -38", 22, currentY);
+        ctx.fillText("機284001", 18, currentY);
         currentY += 28;
-        ctx.fillText("----------------------------------------", 22, currentY);
+        ctx.fillText("序882700 -38", 18, currentY);
+        currentY += 28;
+        ctx.fillText("----------------------------------------", 18, currentY);
         currentY += 26;
-        ctx.fillText(`${timeString} 0126`, 22, currentY);
+        ctx.fillText(`${timeString} 0126`, 18, currentY);
         currentY += 32;
 
-        ctx.fillText("----------------------------------------", 22, currentY);
+        ctx.fillText("----------------------------------------", 18, currentY);
         currentY += 28;
-        ctx.font = 'bold 22px sans-serif';
-        ctx.fillText("品名          數量  單價  金額", 22, currentY);
-        currentY += 32;
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText("品名          數量  單價  金額", 18, currentY);
+        currentY += 34;
 
-        ctx.font = '22px sans-serif';
-        ctx.fillText("時薪            2   196   392 TX", 22, currentY);
+        ctx.font = '16px sans-serif';
+        ctx.fillText("時薪", 18, currentY);
+        currentY += 26;
+        ctx.fillText("                2   196  392 TX", 18, currentY);
         currentY += 30;
-        ctx.fillText("叉子           -1   -50   -50 TX", 22, currentY);
+
+        ctx.fillText("叉子", 18, currentY);
+        currentY += 26;
+        ctx.fillText("                -1   -50  -50 TX", 18, currentY);
         currentY += 42;
 
         const cupTopY = currentY;
         const faceWidth = 220;
         const faceX = 192 - (faceWidth / 2);
-        const faceY = cupTopY + 90;
-        const faceHeight = Math.max(180, cupHeight - 100);
+        const faceY = cupTopY + 95;
+        const faceHeight = Math.max(180, cupHeight - 105);
 
         if (!isDryRun && userImg && userImg.naturalWidth > 0) {
             ctx.save();
-            ctx.filter = 'contrast(180%) grayscale(100%)';
+            ctx.filter = 'contrast(240%) brightness(102%) grayscale(100%)';
 
             const imgRatio = userImg.naturalWidth / userImg.naturalHeight;
             const targetRatio = faceWidth / faceHeight;
@@ -459,66 +518,85 @@ function renderLongReceiptAndSlideDown(userImg) {
             ctx.drawImage(userImg, sx, sy, sWidth, sHeight, faceX, faceY, faceWidth, faceHeight);
             ctx.restore();
 
+            // 照片上方（從頂部往下覆蓋更多白色漸層）
+            const topFadeHeight = Math.min(340, faceHeight * 0.98);
+            const topGradient = ctx.createLinearGradient(0, faceY, 0, faceY + topFadeHeight);
+            topGradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            topGradient.addColorStop(0.65, 'rgba(255, 255, 255, 0.94)');
+            topGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = topGradient;
+            ctx.fillRect(faceX, faceY, faceWidth, topFadeHeight);
+
+            // 照片下方白色漸層
+            const bottomFadeHeight = Math.min(280, faceHeight * 0.9);
+            const bottomFadeStart = faceY + faceHeight - bottomFadeHeight;
+            const bottomGradient = ctx.createLinearGradient(0, bottomFadeStart, 0, faceY + faceHeight);
+            bottomGradient.addColorStop(0, 'rgba(255, 255, 255, 0)');
+            bottomGradient.addColorStop(0.4, 'rgba(255, 255, 255, 0.88)');
+            bottomGradient.addColorStop(1, 'rgba(255, 255, 255, 1)');
+            ctx.fillStyle = bottomGradient;
+            ctx.fillRect(faceX, bottomFadeStart, faceWidth, bottomFadeHeight);
+
             if (itemBg && itemBg.complete && itemBg.naturalWidth > 0) {
-                ctx.drawImage(itemBg, 52, cupTopY, cupWidth, cupHeight);
+                const cupX = Math.round((printCanvas.width - cupWidth) / 2);
+                ctx.drawImage(itemBg, cupX, cupTopY, cupWidth, cupHeight);
             }
         }
 
-        currentY = cupTopY + cupHeight + 40;
+        currentY = cupTopY + cupHeight + 45;
 
         ctx.fillStyle = 'black';
         ctx.textAlign = 'left';
-        ctx.font = '22px sans-serif';
-        ctx.fillText("----------------------------------------", 22, currentY);
-        currentY += 32;
-        ctx.fillText("共 2 項  內用:", 22, currentY);
-        ctx.textAlign = 'right';
-        ctx.fillText("342", 362, currentY);
-        currentY += 30;
-
-        ctx.textAlign = 'left';
-        ctx.fillText("         總計:", 22, currentY);
-        ctx.textAlign = 'right';
-        ctx.fillText("342", 362, currentY);
-        currentY += 30;
-
-        ctx.textAlign = 'left';
-        ctx.fillText("發票金額", 22, currentY);
-        ctx.textAlign = 'right';
-        ctx.fillText("342", 362, currentY);
+        ctx.font = '16px sans-serif';
+        ctx.fillText("----------------------------------------", 18, currentY);
         currentY += 40;
 
-        ctx.textAlign = 'left';
-        ctx.fillText("信用卡卡號: ************0081", 22, currentY);
-        currentY += 45;
+        ctx.fillText("共 2 項  內用:", 18, currentY);
+        ctx.textAlign = 'right';
+        ctx.fillText("342", 362, currentY);
+        currentY += 35;
 
-        ctx.font = 'bold 22px sans-serif';
-        ctx.fillText("備註：", 22, currentY);
+        ctx.textAlign = 'left';
+        ctx.fillText("         總計:", 18, currentY);
+        ctx.textAlign = 'right';
+        ctx.fillText("342", 362, currentY);
+        currentY += 35;
+
+        ctx.textAlign = 'left';
+        ctx.fillText("發票金額", 18, currentY);
+        ctx.textAlign = 'right';
+        ctx.fillText("342", 362, currentY);
+        currentY += 38;
+
+        ctx.textAlign = 'left';
+        ctx.fillText("信用卡卡號: ************0081", 18, currentY);
+        currentY += 80;
+
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText("備註：", 18, currentY);
+        currentY += 40;
+
+        ctx.font = '14px sans-serif';
+        ctx.fillText("1. 商品退貨，請持本聯辦理。", 18, currentY);
         currentY += 30;
-        ctx.font = '20px sans-serif';
-        ctx.fillText("1. 商品退貨，請持本聯辦理。", 22, currentY);
-        currentY += 28;
-        ctx.fillText("2. 少了一隻叉子，扣薪賠償。", 22, currentY);
-        currentY += 45;
+        ctx.fillText("2. 請妥善保管您的消費明細聯，瑕疵商品退貨或", 18, currentY);
+        currentY += 30;
+        ctx.fillText("   更換，請憑交易明細，並於七日之內辦理。", 18, currentY);
+        currentY += 80;
 
         ctx.textAlign = 'center';
-        ctx.font = 'bold 20px sans-serif';
-        ctx.fillText("歡 迎 您 再 度 光 臨", 192, currentY);
-        currentY += 32;
-
-        const bottomEdgeY = currentY + 12;
-
-        // 整張收據外框（上下鋸齒之間）
         if (!isDryRun) {
             ctx.save();
-            ctx.strokeStyle = '#111111';
+            ctx.strokeStyle = 'black';
             ctx.lineWidth = 2;
-            ctx.strokeRect(frameX, topEdgeY, frameWidth, bottomEdgeY - topEdgeY);
-            drawSawToothEdge(bottomEdgeY, 1);
+            ctx.strokeRect(50, currentY - 28, 284, 42);
             ctx.restore();
         }
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText("歡 迎 您 再 度 光 臨", 192, currentY);
+        currentY += 80;
 
-        return bottomEdgeY + 28;
+        return currentY;
     }
 
     printCanvas.width = 384;
@@ -536,13 +614,24 @@ function renderLongReceiptAndSlideDown(userImg) {
         uploadPanel.style.display = 'none';
     }
 
+    // 停止結局 BGM，避免蓋掉出單音效
+    if (bgmThiefInstance) {
+        try {
+            bgmThiefInstance.pause();
+            bgmThiefInstance.currentTime = 0;
+        } catch (e) {}
+        bgmThiefInstance = null;
+    }
+
+    finalPrintImg.onload = () => {
+        playSound('image/receipt.mp3', false);
+    };
     finalPrintImg.src = printCanvas.toDataURL('image/png');
     finalPrintImg.style.display = 'block';
     finalPrintImg.classList.remove('slide-in');
 
-    // 滑下來時播放音效
-    const slideAudio = new Audio('image/receipt.mp3');
-    slideAudio.play().catch(() => console.log("等待收據滑落音效檔"));
+    // 播放跟前面收據一樣的出單音效
+    playSound('image/receipt.mp3', false);
 
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -553,8 +642,14 @@ function renderLongReceiptAndSlideDown(userImg) {
     if (restartBtn) {
         setTimeout(() => {
             restartBtn.style.display = 'inline-block';
-        }, 2800);
+        }, 6500);
     }
+}
+
+if (restartBtn) {
+    restartBtn.addEventListener('click', () => {
+        location.reload();
+    });
 }
 
 // ==========================================
@@ -619,3 +714,83 @@ function updateGameLoop() {
 
     requestAnimationFrame(updateGameLoop);
 }
+
+// ======== 原本滑鼠／觸控純拖尾線特效（無星星） ========
+(function initCursorTrailLine() {
+    const trailCanvas = document.getElementById('star-trail-canvas');
+    if (!trailCanvas) return;
+    const tCtx = trailCanvas.getContext('2d');
+    if (!tCtx) return;
+
+    let width = 0;
+    let height = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeTrailCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        trailCanvas.width = Math.floor(width * dpr);
+        trailCanvas.height = Math.floor(height * dpr);
+        trailCanvas.style.width = width + 'px';
+        trailCanvas.style.height = height + 'px';
+        tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    resizeTrailCanvas();
+    window.addEventListener('resize', resizeTrailCanvas);
+
+    const points = [];
+    const maxAge = 260;
+
+    function addPoint(x, y) {
+        points.push({
+            x,
+            y,
+            time: performance.now()
+        });
+    }
+
+    window.addEventListener('pointermove', (e) => {
+        addPoint(e.clientX, e.clientY);
+    }, { passive: true });
+
+    window.addEventListener('pointerdown', (e) => {
+        addPoint(e.clientX, e.clientY);
+    }, { passive: true });
+
+    function renderLineTrail(now) {
+        tCtx.clearRect(0, 0, width, height);
+
+        while (points.length > 0 && now - points[0].time > maxAge) {
+            points.shift();
+        }
+
+        if (points.length > 1) {
+            tCtx.save();
+            tCtx.lineCap = 'round';
+            tCtx.lineJoin = 'round';
+
+            for (let i = 1; i < points.length; i++) {
+                const prev = points[i - 1];
+                const curr = points[i];
+                const age = now - curr.time;
+                const lifeRatio = Math.max(0, 1 - age / maxAge);
+
+                tCtx.beginPath();
+                tCtx.moveTo(prev.x, prev.y);
+                tCtx.lineTo(curr.x, curr.y);
+
+                tCtx.lineWidth = Math.max(1, lifeRatio * 8);
+                tCtx.strokeStyle = `rgba(255, 224, 102, ${lifeRatio * 0.85})`;
+                tCtx.stroke();
+            }
+
+            tCtx.restore();
+        }
+
+        requestAnimationFrame(renderLineTrail);
+    }
+
+    requestAnimationFrame(renderLineTrail);
+})();

@@ -451,7 +451,7 @@ function renderLongReceiptAndSlideDown(userImg) {
         ctx.textAlign = 'center';
         ctx.font = 'bold 18px monospace';
         ctx.fillText("*******************************", 192, currentY);
-        currentY += 32;
+        currentY += 50;
 
         ctx.font = 'bold 32px sans-serif';
         ctx.fillText("交 易 明 細", 192, currentY);

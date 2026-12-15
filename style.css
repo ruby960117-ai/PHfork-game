@@ -185,7 +185,7 @@ body.game-active {
     max-height: 75dvh;
     object-fit: contain;
     z-index: 35;
-    transition: top 12s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    transition: top 8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
     mix-blend-mode: multiply;
     pointer-events: none;
 }
